@@ -26,7 +26,7 @@ public static class MauiProgram
 #endif
 
         IConfiguration appConfiguration = GetConfig();
-        
+
         builder.Configuration.AddConfiguration(appConfiguration);
 
 

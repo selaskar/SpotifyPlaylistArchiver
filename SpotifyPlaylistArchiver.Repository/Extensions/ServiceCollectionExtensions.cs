@@ -1,4 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Diagnostics;
+using Azure.Core;
+using Azure.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -14,19 +18,58 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection ConfigureCoreRepository(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<CoreCatalogOptions>()
-            .Bind(configuration.GetRequiredSection(CoreCatalogOptions.Section), binderOptions => binderOptions.ErrorOnUnknownConfiguration = true);
+            .Bind(configuration.GetRequiredSection(CoreCatalogOptions.Section), binderOptions => binderOptions.ErrorOnUnknownConfiguration = true)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         services.AddDbContext<CoreCatalogDbContext>((serviceProvider, builder) =>
         {
             var options = serviceProvider.GetRequiredService<IOptions<CoreCatalogOptions>>().Value;
 
-            builder.UseSqlServer(options.ConnectionString);
+            builder.UseAzureSql(options.ConnectionString);
         });
 
-        services.AddAutoMapper(typeof(EntityModelMappings));
+
+        // Used, if interactive flow is specified in connection string.
+        SqlAuthenticationProvider.SetProvider(SqlAuthenticationMethod.ActiveDirectoryInteractive, new CustomAuthenticationProvider());
+
+
+        // Used, if device code flow is specified in connection string.
+        ActiveDirectoryAuthenticationProvider deviceFlow = new(new ActiveDirectoryAuthenticationProviderOptions()
+        {
+            DeviceCodeFlowCallback = async (dc) =>
+            {
+                //TODO: show on the screen
+                Debug.WriteLine(dc.Message);
+            }
+        });
+        SqlAuthenticationProvider.SetProvider(SqlAuthenticationMethod.ActiveDirectoryDeviceCodeFlow, deviceFlow);
+
+
+        services.AddAutoMapper(cfg => cfg.AddProfile<EntityModelMappings>());
 
         services.AddScoped<ICoreCatalogRepository, CoreCatalogRepository>();
 
         return services;
     }
+}
+
+internal class CustomAuthenticationProvider : SqlAuthenticationProvider
+{
+    // This method lets us implement our preferred way of token acquisition for a given SQL authentication method.
+    public override async Task<SqlAuthenticationToken> AcquireTokenAsync(SqlAuthenticationParameters parameters)
+    {
+        var context = new TokenRequestContext(["https://database.windows.net//.default"]);
+
+        InteractiveBrowserCredential credential = new(new InteractiveBrowserCredentialOptions());
+
+        CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(parameters.ConnectionTimeout));
+
+        var token = await credential.GetTokenAsync(context, cancellationTokenSource.Token);
+
+        return new SqlAuthenticationToken(token.Token, token.ExpiresOn);
+    }
+
+    public override bool IsSupported(SqlAuthenticationMethod authenticationMethod)
+        => authenticationMethod.Equals(SqlAuthenticationMethod.ActiveDirectoryInteractive);
 }

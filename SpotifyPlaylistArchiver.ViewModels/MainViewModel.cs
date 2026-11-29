@@ -15,7 +15,7 @@ namespace SpotifyPlaylistArchiver.ViewModels;
 public partial class MainViewModel(OidcClient client, ICoreCatalogRepository coreCatalogRepository) : ObservableObject
 {
     [ObservableProperty]
-    private string? message;
+    public partial string? Message { get; set; }
 
     [RelayCommand]
     public async Task Authenticate()
@@ -53,17 +53,16 @@ public partial class MainViewModel(OidcClient client, ICoreCatalogRepository cor
             sb.AppendLine();
             sb.AppendLine("refresh token:");
             sb.AppendLine(result.RefreshToken);
+            
+            await File.WriteAllTextAsync(cacheDir, result.RefreshToken);
         }
 
         Message = sb.ToString();
-
-        await File.WriteAllTextAsync(cacheDir, result.RefreshToken);
     }
 
     [NotifyCanExecuteChangedFor(nameof(FetchFavoritesCommand))]
     [ObservableProperty]
-    private string? _currentAccessToken;
-
+    private partial string? CurrentAccessToken { get; set; }
 
     private bool CanFetchFavorites() => !string.IsNullOrEmpty(CurrentAccessToken);
 
@@ -135,7 +134,7 @@ public partial class MainViewModel(OidcClient client, ICoreCatalogRepository cor
 
     [NotifyCanExecuteChangedFor(nameof(SaveCatalogCommand))]
     [ObservableProperty]
-    private SavedTrack[]? _savedTracks;
+    private partial SavedTrack[]? SavedTracks { get; set; }
 
     private bool CanSaveCatalog() => SavedTracks != null;
 

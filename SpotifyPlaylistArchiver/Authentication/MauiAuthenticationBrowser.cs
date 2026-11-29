@@ -1,4 +1,4 @@
-// Copyright (c) Duende Software. All rights reserved.
+﻿// Copyright (c) Duende Software. All rights reserved.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 using Duende.IdentityModel.Client;
@@ -14,7 +14,8 @@ public class MauiAuthenticationBrowser : Duende.IdentityModel.OidcClient.Browser
         {
             var result = await WebAuthenticator.Default.AuthenticateAsync(
                 new Uri(options.StartUrl),
-                new Uri(options.EndUrl));
+                new Uri(options.EndUrl),
+                cancellationToken);
 
             var url = new RequestUrl("spotifyarchiver://callback")
                 .Create([.. result.Properties]);

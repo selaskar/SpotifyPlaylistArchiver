@@ -13,50 +13,49 @@ internal class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMapper map
     /// <inheritdoc/>
     public async Task SaveCatalog(IEnumerable<Models.SavedTrack> tracks, CancellationToken cancellationToken)
     {
-        IDbContextTransaction? transaction = null;
         try
         {
-            transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+            IExecutionStrategy executionStrategy = dbContext.Database.CreateExecutionStrategy();
 
-            List<Guid> trackIds = [];
-            foreach (Models.SavedTrack track in tracks)
+            await executionStrategy.ExecuteInTransactionAsync(async () =>
             {
-                Track? trackEntity = await dbContext.Tracks.SingleOrDefaultAsync(t => t.SpotifyId == track.Track.Id && t.RemovedAt == null, cancellationToken);
-
-                if (trackEntity != null)
+                List<Guid> trackIds = [];
+                foreach (Models.SavedTrack track in tracks)
                 {
-                    trackEntity.AddedAt = track.AddedAt;
-                }
-                else
-                {
-                    trackEntity = mapper.Map<Track>(track);
+                    Track? trackEntity = await dbContext.Tracks.SingleOrDefaultAsync(t => t.SpotifyId == track.Track.Id && t.RemovedAt == null, cancellationToken);
 
-                    Album albumEntity = await AddOrUpdateAlbum(track.Track.Album, cancellationToken);
-
-                    albumEntity.Tracks.Add(trackEntity);
-                    dbContext.Entry(trackEntity).State = EntityState.Added;
-
-                    foreach (Models.Artist artist in track.Track.Artists)
+                    if (trackEntity != null)
                     {
-                        Artist artistEntity = await AddOrUpdateArtist(artist, cancellationToken);
-
-                        await AddTrackArtist(trackEntity.Id, artistEntity.Id, cancellationToken);
+                        trackEntity.AddedAt = track.AddedAt;
                     }
+                    else
+                    {
+                        trackEntity = mapper.Map<Track>(track);
+
+                        Album albumEntity = await AddOrUpdateAlbum(track.Track.Album, cancellationToken);
+
+                        albumEntity.Tracks.Add(trackEntity);
+                        dbContext.Entry(trackEntity).State = EntityState.Added;
+
+                        foreach (Models.Artist artist in track.Track.Artists)
+                        {
+                            Artist artistEntity = await AddOrUpdateArtist(artist, cancellationToken);
+
+                            await AddTrackArtist(trackEntity.Id, artistEntity.Id, cancellationToken);
+                        }
+                    }
+
+                    await dbContext.SaveChangesAsync(cancellationToken);
+
+                    trackIds.Add(trackEntity.Id);
                 }
 
-                await dbContext.SaveChangesAsync(cancellationToken);
+                await RemoveMissingTracks(trackIds, cancellationToken);
 
-                trackIds.Add(trackEntity.Id);
-            }
-
-            await RemoveMissingTracks(trackIds, cancellationToken);
-
-            transaction.Commit();
+            }, () => Task.FromResult(false));
         }
         catch (Exception ex)
         {
-            transaction?.Rollback();
-
             if (ex is RepositoryException)
                 throw;
             else
@@ -67,7 +66,8 @@ internal class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMapper map
     /// <exception cref="RepositoryException"/>
     private async Task RemoveMissingTracks(List<Guid> trackIds, CancellationToken cancellationToken)
     {
-        Track[] missingTracks = await dbContext.Tracks.Where(t => !trackIds.Contains(t.Id)).ToArrayAsync(cancellationToken);
+        Track[] missingTracks = await dbContext.Tracks.Where(t => !trackIds.Contains(t.Id) && t.RemovedAt == null)
+            .ToArrayAsync(cancellationToken);
 
         if (missingTracks.Length == 0)
             return;
