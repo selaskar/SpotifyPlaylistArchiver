@@ -1,4 +1,4 @@
-﻿namespace SpotifyPlaylistArchiver
+﻿namespace SpotifyPlaylistArchiver.Views
 {
     public partial class AppShell : Shell
     {

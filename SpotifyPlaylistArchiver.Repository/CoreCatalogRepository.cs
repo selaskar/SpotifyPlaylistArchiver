@@ -8,7 +8,7 @@ using SpotifyPlaylistArchiver.Repository.Exceptions;
 
 namespace SpotifyPlaylistArchiver.Repository;
 
-internal class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMapper mapper) : ICoreCatalogRepository
+internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMapper mapper) : ICoreCatalogRepository
 {
     /// <inheritdoc/>
     public async Task SaveCatalog(IEnumerable<Models.SavedTrack> tracks, CancellationToken cancellationToken)

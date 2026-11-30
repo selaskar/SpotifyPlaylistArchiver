@@ -24,7 +24,7 @@
     <!--<MauiXamlHotReload>SourceGen</MauiXamlHotReload>-->
 
     <!-- Display name -->
-    <ApplicationTitle>SpotifyPlaylistArchiver</ApplicationTitle>
+    <ApplicationTitle>Spotify Playlist Archiver</ApplicationTitle>
 
     <!-- App Identifier -->
     <ApplicationId>com.selaskar.spotifyplaylistarchiver</ApplicationId>

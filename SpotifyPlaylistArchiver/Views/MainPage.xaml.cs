@@ -2,9 +2,8 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Identity.Client;
 using SpotifyPlaylistArchiver.ViewModels;
-using SpotifyPlaylistArchiver.Views;
 
-namespace SpotifyPlaylistArchiver;
+namespace SpotifyPlaylistArchiver.Views;
 
 public partial class MainPage : ContentPage
 {
@@ -18,7 +17,7 @@ public partial class MainPage : ContentPage
         InitializeComponent();
 
         BindingContext = viewModel;
-        
+
         _viewModel = viewModel;
         _authenticationCodeCarrier = authenticationCodeCarrier;
         _popupService = popupService;

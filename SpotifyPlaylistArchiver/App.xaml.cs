@@ -1,23 +1,24 @@
-﻿namespace SpotifyPlaylistArchiver
+﻿using SpotifyPlaylistArchiver.Views;
+
+namespace SpotifyPlaylistArchiver;
+
+public partial class App : Application
 {
-    public partial class App : Application
+    public App()
     {
-        public App()
+        InitializeComponent();
+    }
+
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        var window = new Window(new AppShell());
+
+        if (DeviceInfo.Idiom == DeviceIdiom.Desktop)
         {
-            InitializeComponent();
+            window.Width = 500;
+            window.Title = "Spotify Playlist Archiver";
         }
 
-        protected override Window CreateWindow(IActivationState? activationState)
-        {
-            var window = new Window(new AppShell());
-
-            if (DeviceInfo.Idiom == DeviceIdiom.Desktop)
-            {
-                window.Width = 500;
-                window.Title = "Spotify Playlist Archiver";
-            }
-
-            return window;
-        }
+        return window;
     }
 }
