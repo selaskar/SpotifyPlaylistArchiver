@@ -6,6 +6,7 @@ using SpotifyPlaylistArchiver.Models;
 using SpotifyPlaylistArchiver.Repository.Abstract;
 using SpotifyPlaylistArchiver.Repository.Exceptions;
 using SpotifyPlaylistArchiver.ViewModels.Abstract;
+using SpotifyPlaylistArchiver.ViewModels.Exceptions;
 
 namespace SpotifyPlaylistArchiver.ViewModels;
 
@@ -58,37 +59,38 @@ public sealed partial class MainViewModel(OidcClient client, IMusicLibraryClient
     {
         Message = "Fetching of favorites from music library initiated.";
 
-        if (CurrentAccessToken == null)
-            return;
-
         try
         {
-            (string? errorMessage, SavedTrack[]? savedTracks) = await musicLibraryClient.FetchFavorites(CurrentAccessToken, cancellationToken);
+            User user = await musicLibraryClient.GetProfile(CurrentAccessToken!, cancellationToken);
 
-            if (errorMessage != null)
-            {
-                Message = errorMessage;
-                return;
-            }
+            SavedTrack[] savedTracks = await musicLibraryClient.FetchFavorites(CurrentAccessToken!, cancellationToken);
 
-            if (savedTracks != null)
+            Favorites = new Playlist()
             {
-                SavedTracks = savedTracks.Where(t => !t.Track.IsLocal).ToArray();
-                Message = $"Fetched {SavedTracks.Length} tracks.";
-            }
+                Id = "",
+                Owner = user,
+                Name = "Liked Songs",
+                SavedTracks = savedTracks.Where(t => !t.Track.IsLocal).ToArray()
+            };
+
+            Message = $"Fetched {Favorites.SavedTracks.Length} tracks.";
         }
         catch (OperationCanceledException)
         {
             Message = "Fetching of favorites canceled.";
         }
+        catch (MusicLibraryException ex)
+        {
+            Message = ex.ToString();
+        }
     }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCatalogCommand))]
-    private partial SavedTrack[]? SavedTracks { get; set; }
+    private partial Playlist? Favorites { get; set; }
 
 
-    private bool CanSaveCatalog() => SavedTracks != null;
+    private bool CanSaveCatalog() => Favorites != null;
 
     [RelayCommand(CanExecute = nameof(CanSaveCatalog), IncludeCancelCommand = true)]
     public async Task SaveCatalog(CancellationToken cancellationToken)
@@ -103,7 +105,7 @@ public sealed partial class MainViewModel(OidcClient client, IMusicLibraryClient
 
             Message = "Catalog update initiated.";
 
-            await coreCatalogRepository.SaveCatalog(SavedTracks!, cancellationToken);
+            await coreCatalogRepository.SaveCatalog(Favorites!, cancellationToken);
 
             Message = "Catalog updated.";
         }

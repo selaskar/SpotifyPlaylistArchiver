@@ -7,5 +7,5 @@ public interface ICoreCatalogRepository
 {
     /// <exception cref="OperationCanceledException"/>
     /// <exception cref="RepositoryException"/>
-    Task SaveCatalog(IEnumerable<SavedTrack> tracks, CancellationToken cancellationToken);
+    Task SaveCatalog(Playlist playlist, CancellationToken cancellationToken);
 }

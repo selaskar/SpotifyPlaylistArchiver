@@ -1,0 +1,13 @@
+﻿using System.ComponentModel.DataAnnotations.Schema;
+
+namespace SpotifyPlaylistArchiver.Repository.Entities;
+
+internal class Playlist : NamedTrackedEntity
+{
+    public Guid OwnerId { get; set; }
+
+    [ForeignKey(nameof(OwnerId))]
+    public User? Owner { get; set; }
+
+    public IList<Track> Tracks { get; set; } = [];
+}

@@ -41,7 +41,7 @@ public static class MauiProgram
 
             ClientId = "b710698b21444d6e8c77a863920bfacb",
             LoadProfile = false,
-            Scope = "user-library-read",
+            Scope = "user-read-private user-library-read",
             RedirectUri = "spotifyarchiver://callback",
 
             Browser = new MauiAuthenticationBrowser()
