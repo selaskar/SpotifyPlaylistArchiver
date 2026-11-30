@@ -6,7 +6,7 @@ using SpotifyPlaylistArchiver.Models;
 using SpotifyPlaylistArchiver.ViewModels.Abstract;
 using SpotifyPlaylistArchiver.ViewModels.Exceptions;
 
-namespace SpotifyPlaylistArchiver.ViewModels;
+namespace SpotifyPlaylistArchiver.ViewModels.Services;
 
 internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMusicLibraryClient
 {

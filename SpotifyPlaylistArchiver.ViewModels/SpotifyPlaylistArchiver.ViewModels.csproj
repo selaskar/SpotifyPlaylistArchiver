@@ -18,8 +18,4 @@
     <ProjectReference Include="..\SpotifyPlaylistArchiver.Repository\SpotifyPlaylistArchiver.Repository.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Services\" />
-  </ItemGroup>
-
 </Project>
