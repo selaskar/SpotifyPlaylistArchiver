@@ -5,6 +5,7 @@ using Microsoft.Maui.Storage;
 using SpotifyPlaylistArchiver.Models;
 using SpotifyPlaylistArchiver.Repository.Abstract;
 using SpotifyPlaylistArchiver.Repository.Exceptions;
+using SpotifyPlaylistArchiver.ViewModels.Abstract;
 
 namespace SpotifyPlaylistArchiver.ViewModels;
 
@@ -51,26 +52,34 @@ public sealed partial class MainViewModel(OidcClient client, IMusicLibraryClient
 
     private bool CanFetchFavorites() => !string.IsNullOrEmpty(CurrentAccessToken);
 
-    [RelayCommand(CanExecute = nameof(CanFetchFavorites))]
-    public async Task FetchFavorites()
+    //TODO: bind the cancelation command to UI.
+    [RelayCommand(CanExecute = nameof(CanFetchFavorites), IncludeCancelCommand = true)]
+    public async Task FetchFavorites(CancellationToken cancellationToken)
     {
         Message = "Fetching of favorites from music library initiated.";
 
         if (CurrentAccessToken == null)
             return;
 
-        (string? errorMessage, SavedTrack[]? savedTracks) = await musicLibraryClient.FetchFavorites(CurrentAccessToken);
-
-        if (errorMessage != null)
+        try
         {
-            Message = errorMessage;
-            return;
+            (string? errorMessage, SavedTrack[]? savedTracks) = await musicLibraryClient.FetchFavorites(CurrentAccessToken, cancellationToken);
+
+            if (errorMessage != null)
+            {
+                Message = errorMessage;
+                return;
+            }
+
+            if (savedTracks != null)
+            {
+                SavedTracks = savedTracks.Where(t => !t.Track.IsLocal).ToArray();
+                Message = $"Fetched {SavedTracks.Length} tracks.";
+            }
         }
-
-        if (savedTracks != null)
+        catch (OperationCanceledException)
         {
-            SavedTracks = savedTracks.Where(t => !t.Track.IsLocal).ToArray();
-            Message = $"Fetched {SavedTracks.Length} tracks.";
+            Message = "Fetching of favorites canceled.";
         }
     }
 

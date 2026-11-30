@@ -27,7 +27,7 @@
 						  TextDecorations="Underline"
 						  Text="Note:" />
 
-					<Span Text=" You cannot re-initiate the authentication process for 3 minutes, if you cancel the save operation. Alternatively, you can restart the application." />
+					<Span Text=" You cannot re-initiate the authentication process for 3 minutes, if you cancel the save operation. Alternatively, though, you can restart the application." />
 				</FormattedString>
 			</Label.FormattedText>
 		</Label>

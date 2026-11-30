@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SpotifyPlaylistArchiver.Authentication;
 using SpotifyPlaylistArchiver.Repository.Extensions;
-using SpotifyPlaylistArchiver.ViewModels;
+using SpotifyPlaylistArchiver.ViewModels.Extensions;
 using SpotifyPlaylistArchiver.Views;
 
 namespace SpotifyPlaylistArchiver;
@@ -49,14 +49,12 @@ public static class MauiProgram
 
         builder.Services.ConfigureCoreRepository(appConfiguration);
 
+        builder.Services.RegisterViewModelsAndServices();
+
         builder.Services.AddSingleton(Clipboard.Default);
 
-        builder.Services.AddSingleton<IMusicLibraryClient, MusicLibraryClient>();
-
-        // registering views and view models.
-        builder.Services.AddTransient<MainViewModel>();
-        builder.Services.AddSingleton<AuthenticationCodeCarrier>();
-        builder.Services.AddTransientPopup<AuthenticationCodePopup, AuthenticationCodeViewModel>();
+        // registering views.
+        builder.Services.AddTransientPopup<AuthenticationCodePopup>();
 
         return builder.Build();
     }

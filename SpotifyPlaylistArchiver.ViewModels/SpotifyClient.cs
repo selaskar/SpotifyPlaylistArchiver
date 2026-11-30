@@ -2,15 +2,16 @@
 using Duende.IdentityModel.Client;
 using Microsoft.AspNetCore.Http.Extensions;
 using SpotifyPlaylistArchiver.Models;
+using SpotifyPlaylistArchiver.ViewModels.Abstract;
 
 namespace SpotifyPlaylistArchiver.ViewModels;
 
-//TODO: make internal
-public sealed class MusicLibraryClient : IMusicLibraryClient
+internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMusicLibraryClient
 {
-    public async Task<(string? ErrorMessage, SavedTrack[]? savedTracks)> FetchFavorites(string accessToken)
+    /// <inheritdoc/>
+    public async Task<(string? ErrorMessage, SavedTrack[]? savedTracks)> FetchFavorites(string accessToken, CancellationToken cancellationToken)
     {
-        var client = new HttpClient();
+        HttpClient client = httpClientFactory.CreateClient();
         client.SetBearerToken(accessToken);
 
         var serializerOptions = new JsonSerializerOptions()
@@ -24,6 +25,8 @@ public sealed class MusicLibraryClient : IMusicLibraryClient
         SavedTrack[]? savedTracks = null;
         do
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             QueryBuilder query = new()
             {
                 { "offset", offset.ToString() },
@@ -32,13 +35,13 @@ public sealed class MusicLibraryClient : IMusicLibraryClient
 
             var requestMessage = new HttpRequestMessage(HttpMethod.Get, $"https://api.spotify.com/v1/me/tracks{query.ToQueryString().Value}");
 
-            var response = await client.SendAsync(requestMessage);
+            var response = await client.SendAsync(requestMessage, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
                 return (response.ReasonPhrase, null);
             }
 
-            var content = await response.Content.ReadAsStringAsync();
+            var content = await response.Content.ReadAsStringAsync(cancellationToken);
             try
             {
                 tracksResponse = JsonSerializer.Deserialize<TracksResponse>(content, serializerOptions);
@@ -61,12 +64,6 @@ public sealed class MusicLibraryClient : IMusicLibraryClient
 
         return (null, savedTracks);
     }
-}
-
-//TODO: move to abstracts lib
-public interface IMusicLibraryClient
-{
-    Task<(string? ErrorMessage, SavedTrack[]? savedTracks)> FetchFavorites(string accessToken);
 }
 
 internal class TracksResponse
