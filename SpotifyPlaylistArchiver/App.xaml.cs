@@ -9,7 +9,15 @@
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(new AppShell());
+            var window = new Window(new AppShell());
+
+            if (DeviceInfo.Idiom == DeviceIdiom.Desktop)
+            {
+                window.Width = 500;
+                window.Title = "Spotify Playlist Archiver";
+            }
+
+            return window;
         }
     }
 }

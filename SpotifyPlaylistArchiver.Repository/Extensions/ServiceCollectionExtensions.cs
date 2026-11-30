@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using Azure.Core;
+﻿using Azure.Core;
 using Azure.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -35,15 +34,9 @@ public static class ServiceCollectionExtensions
 
 
         // Used, if device code flow is specified in connection string.
-        ActiveDirectoryAuthenticationProvider deviceFlow = new(new ActiveDirectoryAuthenticationProviderOptions()
-        {
-            DeviceCodeFlowCallback = async (dc) =>
-            {
-                //TODO: show on the screen
-                Debug.WriteLine(dc.Message);
-            }
-        });
+        ActiveDirectoryAuthenticationProvider deviceFlow = new(new ActiveDirectoryAuthenticationProviderOptions());
         SqlAuthenticationProvider.SetProvider(SqlAuthenticationMethod.ActiveDirectoryDeviceCodeFlow, deviceFlow);
+        services.AddSingleton(deviceFlow);
 
 
         services.AddAutoMapper(cfg => cfg.AddProfile<EntityModelMappings>());

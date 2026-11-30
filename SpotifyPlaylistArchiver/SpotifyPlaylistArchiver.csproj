@@ -18,6 +18,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <DefaultLanguage>en-us</DefaultLanguage>
+    
+    <!-- https://github.com/dotnet/maui/issues/34027 -->
+    <MauiXamlHotReload>Legacy</MauiXamlHotReload>
+    <!--<MauiXamlHotReload>SourceGen</MauiXamlHotReload>-->
 
     <!-- Display name -->
     <ApplicationTitle>SpotifyPlaylistArchiver</ApplicationTitle>
@@ -66,6 +70,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Maui" Version="17.0.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
@@ -74,6 +79,12 @@
   <ItemGroup>
     <ProjectReference Include="..\SpotifyPlaylistArchiver.Repository\SpotifyPlaylistArchiver.Repository.csproj" />
     <ProjectReference Include="..\SpotifyPlaylistArchiver.ViewModels\SpotifyPlaylistArchiver.ViewModels.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <MauiXaml Update="Views\AuthenticationCodePopup.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
   </ItemGroup>
 
 </Project>

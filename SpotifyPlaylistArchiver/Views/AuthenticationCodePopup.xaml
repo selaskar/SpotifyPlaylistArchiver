@@ -1,0 +1,35 @@
+﻿<toolkit:Popup x:Class="SpotifyPlaylistArchiver.Views.AuthenticationCodePopup"
+			   xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+			   xmlns:viewModels="clr-namespace:SpotifyPlaylistArchiver.ViewModels;assembly=SpotifyPlaylistArchiver.ViewModels"
+			   x:DataType="viewModels:AuthenticationCodeViewModel">
+
+	<VerticalStackLayout>
+		<Label Margin="5"
+			   VerticalOptions="Center"
+			   HorizontalOptions="Start"
+			   Text="{Binding CodeCarrier.Message}" />
+
+		<Button Margin="5,15"
+				Text="Copy Code"
+				Command="{Binding CopyToClipboardCommand}" />
+
+		<Label Margin="5"
+			   VerticalOptions="Center"
+			   HorizontalOptions="Start"
+			   Text="{Binding LocalExpiresAt, StringFormat='Complete the operation before {0:G} (UTC{0:%K}).'}" />
+
+		<Label Margin="5"
+			   VerticalOptions="Center"
+			   HorizontalOptions="Start">
+			<Label.FormattedText>
+				<FormattedString>
+					<Span FontAttributes="Bold"
+						  TextDecorations="Underline"
+						  Text="Note:" />
+
+					<Span Text=" You cannot re-initiate the authentication process for 3 minutes, if you cancel the save operation. Alternatively, you can restart the application." />
+				</FormattedString>
+			</Label.FormattedText>
+		</Label>
+	</VerticalStackLayout>
+</toolkit:Popup>

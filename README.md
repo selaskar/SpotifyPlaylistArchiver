@@ -1,7 +1,6 @@
 ﻿# SpotifyPlaylistArchiver
 
-Fetches favorite songs, albums and artists of users, and saves them to a personal database
-to track the catalog over time.
+Fetches favorite songs, albums and artists of users, and saves them to a personal database to track the catalog over time.
 
 ## Dev Guidelines
 
@@ -27,3 +26,4 @@ adb connect <IP address>:<port>
 - [ ] An option to clear the token cache for database authentication.
 - [ ] AutoMapper license
 - [ ] Make the database design multi-tenant.
+- [ ] Date/time provider

@@ -1,10 +1,12 @@
 ﻿using System.Reflection;
+using CommunityToolkit.Maui;
 using Duende.IdentityModel.OidcClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SpotifyPlaylistArchiver.Authentication;
 using SpotifyPlaylistArchiver.Repository.Extensions;
 using SpotifyPlaylistArchiver.ViewModels;
+using SpotifyPlaylistArchiver.Views;
 
 namespace SpotifyPlaylistArchiver;
 
@@ -19,7 +21,8 @@ public static class MauiProgram
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
-            });
+            })
+            .UseMauiCommunityToolkit();
 
 #if DEBUG
         builder.Logging.AddDebug();
@@ -30,7 +33,7 @@ public static class MauiProgram
         builder.Configuration.AddConfiguration(appConfiguration);
 
 
-        // setup OidcClient
+        // setting up OidcClient for Spotify authentication.
         builder.Services.AddSingleton(new OidcClient(new()
         {
             //TODO: configuration
@@ -44,9 +47,16 @@ public static class MauiProgram
             Browser = new MauiAuthenticationBrowser()
         }));
 
-        builder.Services.AddTransient<MainViewModel>();
-
         builder.Services.ConfigureCoreRepository(appConfiguration);
+
+        builder.Services.AddSingleton(Clipboard.Default);
+
+        builder.Services.AddSingleton<IMusicLibraryClient, MusicLibraryClient>();
+
+        // registering views and view models.
+        builder.Services.AddTransient<MainViewModel>();
+        builder.Services.AddSingleton<AuthenticationCodeCarrier>();
+        builder.Services.AddTransientPopup<AuthenticationCodePopup, AuthenticationCodeViewModel>();
 
         return builder.Build();
     }

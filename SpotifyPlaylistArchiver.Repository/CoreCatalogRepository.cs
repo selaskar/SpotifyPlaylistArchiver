@@ -17,12 +17,12 @@ internal class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMapper map
         {
             IExecutionStrategy executionStrategy = dbContext.Database.CreateExecutionStrategy();
 
-            await executionStrategy.ExecuteInTransactionAsync(async () =>
+            await executionStrategy.ExecuteInTransactionAsync(async (ct) =>
             {
                 List<Guid> trackIds = [];
                 foreach (Models.SavedTrack track in tracks)
                 {
-                    Track? trackEntity = await dbContext.Tracks.SingleOrDefaultAsync(t => t.SpotifyId == track.Track.Id && t.RemovedAt == null, cancellationToken);
+                    Track? trackEntity = await dbContext.Tracks.SingleOrDefaultAsync(t => t.SpotifyId == track.Track.Id && t.RemovedAt == null, ct);
 
                     if (trackEntity != null)
                     {
@@ -32,34 +32,31 @@ internal class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMapper map
                     {
                         trackEntity = mapper.Map<Track>(track);
 
-                        Album albumEntity = await AddOrUpdateAlbum(track.Track.Album, cancellationToken);
+                        Album albumEntity = await AddOrUpdateAlbum(track.Track.Album, ct);
 
                         albumEntity.Tracks.Add(trackEntity);
                         dbContext.Entry(trackEntity).State = EntityState.Added;
 
                         foreach (Models.Artist artist in track.Track.Artists)
                         {
-                            Artist artistEntity = await AddOrUpdateArtist(artist, cancellationToken);
+                            Artist artistEntity = await AddOrUpdateArtist(artist, ct);
 
-                            await AddTrackArtist(trackEntity.Id, artistEntity.Id, cancellationToken);
+                            await AddTrackArtist(trackEntity.Id, artistEntity.Id, ct);
                         }
                     }
 
-                    await dbContext.SaveChangesAsync(cancellationToken);
+                    await dbContext.SaveChangesAsync(ct);
 
                     trackIds.Add(trackEntity.Id);
                 }
 
-                await RemoveMissingTracks(trackIds, cancellationToken);
+                await RemoveMissingTracks(trackIds, ct);
 
-            }, () => Task.FromResult(false));
+            }, (_) => Task.FromResult(false), cancellationToken);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
-            if (ex is RepositoryException)
-                throw;
-            else
-                throw new RepositoryException("An error occurred while saving catalog.", ex);
+            throw new RepositoryException("An error occurred while saving catalog.", ex);
         }
     }
 

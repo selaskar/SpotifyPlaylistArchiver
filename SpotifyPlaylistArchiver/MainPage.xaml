@@ -1,57 +1,47 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+			 xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
 			 xmlns:viewModels="clr-namespace:SpotifyPlaylistArchiver.ViewModels;assembly=SpotifyPlaylistArchiver.ViewModels"
-             x:Class="SpotifyPlaylistArchiver.MainPage"
+			 x:Class="SpotifyPlaylistArchiver.MainPage"
 			 x:DataType="viewModels:MainViewModel">
 
-    <ScrollView>
-        <VerticalStackLayout
-            Padding="30,0"
-            Spacing="25">
-            <Image
-                Source="dotnet_bot.png"
-                HeightRequest="185"
-                Aspect="AspectFit"
-                SemanticProperties.Description="dot net bot in a hovercraft number nine" />
+	<ScrollView>
+		<VerticalStackLayout Padding="30,0"
+							 Spacing="25">
+			<Image Source="dotnet_bot.png"
+				   HeightRequest="185"
+				   Aspect="AspectFit"
+				   SemanticProperties.Description="dot net bot in a hovercraft number nine" />
 
-            <Label
-                Text="Hello, World!"
-                Style="{StaticResource Headline}"
-                SemanticProperties.HeadingLevel="Level1" />
+			<Label Text="Spotify Playlist Archiver"
+				   Style="{StaticResource Headline}"
+				   SemanticProperties.HeadingLevel="Level1" />
 
-            <Label
-                Text="Spotify Playlist Archiver"
-                Style="{StaticResource SubHeadline}"
-                SemanticProperties.HeadingLevel="Level2"/>
+			<!--<Label Text="Hello, World!"
+				   Style="{StaticResource SubHeadline}"
+				   SemanticProperties.HeadingLevel="Level2" />-->
 
-            <Button
-                Text="Authenticate" 
-                HorizontalOptions="Fill" 
-				Command="{Binding AuthenticateCommand}"/>
+			<Button Text="Authenticate Spotify"
+					HorizontalOptions="Fill"
+					Command="{Binding AuthenticateCommand}" />
 
-			<Label 
-				Text="Message:"/>
+			<Label Text="Message:" />
 
-			<Editor
-				HeightRequest="100"
-				Text="{Binding Message}"/>
+			<Editor HeightRequest="100"
+					Text="{Binding Message}" />
 
-			<Button
-                Text="Fetch favorites" 
-                HorizontalOptions="Fill" 
-				Command="{Binding FetchFavoritesCommand}"/>
+			<Button Text="Fetch favorites"
+					HorizontalOptions="Fill"
+					Command="{Binding FetchFavoritesCommand}" />
 
-			<Button
-                Text="Save catalog" 
-                HorizontalOptions="Fill" 
-				Command="{Binding SaveCatalogCommand}"/>
-			
-			<Button
-                Text="Cancel save" 
-                HorizontalOptions="Fill" 
-	            Command="{Binding SaveCatalogCancelCommand}"/>
+			<Button Text="Save catalog"
+					HorizontalOptions="Fill"
+					Command="{Binding SaveCatalogCommand}" />
+
+			<Button Text="Cancel save"
+					HorizontalOptions="Fill"
+					Command="{Binding SaveCatalogCancelCommand}" />
 		</VerticalStackLayout>
-    </ScrollView>
+	</ScrollView>
 
 </ContentPage>

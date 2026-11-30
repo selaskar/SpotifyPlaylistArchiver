@@ -11,7 +11,7 @@
   <mp:PhoneIdentity PhoneProductId="FA481FF5-2117-44ED-931C-1944A80F67CE" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
-    <DisplayName>$placeholder$</DisplayName>
+    <DisplayName>Spotify Playlish Archiver</DisplayName>
     <PublisherDisplayName>selaskar</PublisherDisplayName>
     <Logo>$placeholder$.png</Logo>
   </Properties>
