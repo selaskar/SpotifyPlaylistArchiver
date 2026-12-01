@@ -4,6 +4,19 @@ Fetches the favorite songs and albums of the user from Spotify, and saves them t
 
 Currently available on Android and Windows.
 
+# Data Privacy
+
+* The application has no backend systems. All operations take place on the client application. The data is saved on the user's choice of personal database.
+
+# Responsibility
+
+* The application has a read-only access to the user's Spotify account. You can always revoke the access from your Spotify account settings.
+
+* The complimentary application (_DbUpdater_) does make schema changes to the pointed database. 
+It's the user's sole responsibility to make sure the target database is backed up before running the application.
+
+* The application is provided as-is, and the author is not responsible for any data loss or corruption. Please make sure to back up your database regularly.
+
 ## Dev Guidelines
 
 * Fill in the secrets in app settings.
