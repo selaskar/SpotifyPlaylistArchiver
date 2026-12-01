@@ -63,7 +63,8 @@ public sealed partial class MainViewModel(OidcClient client, IMusicLibraryClient
         {
             User user = await musicLibraryClient.GetProfile(CurrentAccessToken!, cancellationToken);
 
-            SavedTrack[] savedTracks = await musicLibraryClient.FetchFavorites(CurrentAccessToken!, cancellationToken);
+
+            SavedTrack[] savedTracks = await musicLibraryClient.FetchFavoriteTracks(CurrentAccessToken!, cancellationToken);
 
             Favorites = new Playlist()
             {
@@ -73,7 +74,10 @@ public sealed partial class MainViewModel(OidcClient client, IMusicLibraryClient
                 SavedTracks = savedTracks.Where(t => !t.Track.IsLocal).ToArray()
             };
 
-            Message = $"Fetched {Favorites.SavedTracks.Length} tracks.";
+
+            SavedAlbums = await musicLibraryClient.FetchFavoriteAlbums(CurrentAccessToken!, cancellationToken);
+
+            Message = $"Fetched {Favorites.SavedTracks.Length} tracks and {SavedAlbums.Length} albums.";
         }
         catch (OperationCanceledException)
         {
@@ -89,8 +93,12 @@ public sealed partial class MainViewModel(OidcClient client, IMusicLibraryClient
     [NotifyCanExecuteChangedFor(nameof(SaveCatalogCommand))]
     private partial Playlist? Favorites { get; set; }
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCatalogCommand))]
+    private partial SavedAlbum[]? SavedAlbums { get; set; }
 
-    private bool CanSaveCatalog() => Favorites != null;
+
+    private bool CanSaveCatalog() => Favorites != null && SavedAlbums != null;
 
     [RelayCommand(CanExecute = nameof(CanSaveCatalog), IncludeCancelCommand = true)]
     public async Task SaveCatalog(CancellationToken cancellationToken)
@@ -105,17 +113,18 @@ public sealed partial class MainViewModel(OidcClient client, IMusicLibraryClient
 
             Message = "Catalog update initiated.";
 
-            await coreCatalogRepository.SaveCatalog(Favorites!, cancellationToken);
+            await coreCatalogRepository.SavePlaylist(Favorites!, cancellationToken);
+            await coreCatalogRepository.SaveFavoriteAlbums(Favorites!.Owner, SavedAlbums!, cancellationToken);
 
             Message = "Catalog updated.";
-        }
-        catch (RepositoryException ex)
-        {
-            Message = ex.ToString();
         }
         catch (OperationCanceledException)
         {
             Message = "Catalog update canceled.";
+        }
+        catch (RepositoryException ex)
+        {
+            Message = ex.ToString();
         }
     }
 

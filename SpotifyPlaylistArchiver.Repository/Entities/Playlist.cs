@@ -9,5 +9,5 @@ internal class Playlist : NamedTrackedEntity
     [ForeignKey(nameof(OwnerId))]
     public User? Owner { get; set; }
 
-    public IList<Track> Tracks { get; set; } = [];
+    public IList<SavedTrack> Tracks { get; set; } = [];
 }

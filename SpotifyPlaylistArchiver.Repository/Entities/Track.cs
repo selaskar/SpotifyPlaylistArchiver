@@ -4,11 +4,6 @@ namespace SpotifyPlaylistArchiver.Repository.Entities;
 
 internal class Track : NamedTrackedEntity
 {
-    public Guid PlaylistId { get; set; }
-
-    [ForeignKey(nameof(PlaylistId))]
-    public Playlist? Playlist { get; set; }
-
     public Guid AlbumId { get; set; }
 
     [ForeignKey(nameof(AlbumId))]

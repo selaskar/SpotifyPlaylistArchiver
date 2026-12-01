@@ -11,7 +11,7 @@ namespace SpotifyPlaylistArchiver.Repository;
 internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMapper mapper) : ICoreCatalogRepository
 {
     /// <inheritdoc/>
-    public async Task SaveCatalog(Models.Playlist playlist, CancellationToken cancellationToken)
+    public async Task SavePlaylist(Models.Playlist playlist, CancellationToken cancellationToken)
     {
         try
         {
@@ -28,20 +28,48 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
                 {
                     Album albumEntity = await AddOrUpdateAlbum(track.Track.Album, ct);
 
-                    Track trackEntity = await AddOrUpdateTrack(albumEntity.Id, playlistEntity.Id, track, ct);
+                    Track trackEntity = await AddOrUpdateTrack(albumEntity.Id, track, ct);
 
-                    currentTrackIds.Add(trackEntity.Id);
+                    SavedTrack savedTrackEntity = await AddOrUpdateSavedTrack(playlistEntity.Id, trackEntity.Id, track.AddedAt, ct);
+
+                    currentTrackIds.Add(savedTrackEntity.Id);
                 }
 
-                await RemoveMissingTracks(currentTrackIds, ct);
+                await RemoveMissingSavedTracks(currentTrackIds, ct);
 
             }, (_) => Task.FromResult(false), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
-            throw new RepositoryException("An error occurred while saving catalog.", ex);
+            throw new RepositoryException($"An error occurred while saving playlist ({playlist.Id}, {playlist.Name}) for user ({playlist.Owner.Id}).", ex);
         }
     }
+
+    /// <inheritdoc/>
+    public async Task SaveFavoriteAlbums(Models.User user, Models.SavedAlbum[] albums, CancellationToken cancellationToken)
+    {
+        try
+        {
+            IExecutionStrategy executionStrategy = dbContext.Database.CreateExecutionStrategy();
+
+            await executionStrategy.ExecuteInTransactionAsync(async (ct) =>
+            {
+                User userEntity = await AddOrUpdateUser(user, ct);
+
+                foreach (Models.SavedAlbum album in albums)
+                {
+                    Album albumEntity = await AddOrUpdateAlbum(album.Album, ct);
+
+                    await AddOrUpdateSavedAlbum(userEntity.Id, albumEntity.Id, album.AddedAt, ct);
+                }
+            }, (_) => Task.FromResult(false), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
+        {
+            throw new RepositoryException($"An error occurred while saving favorite albums of user ({user.Id}).", ex);
+        }
+    }
+
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
@@ -162,22 +190,16 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<Track> AddOrUpdateTrack(Guid albumId, Guid playlistId, Models.SavedTrack track, CancellationToken cancellationToken)
+    private async Task<Track> AddOrUpdateTrack(Guid albumId, Models.SavedTrack track, CancellationToken cancellationToken)
     {
         try
         {
             Track? trackEntity = await dbContext.Tracks.SingleOrDefaultAsync(t => t.SpotifyId == track.Track.Id && t.RemovedAt == null, cancellationToken);
 
-            if (trackEntity != null)
+            if (trackEntity == null)
             {
-                // If an existing track is removed and re-added between executions (without the opportunity to set a remove date), it makes sense to update its added date here.
-                trackEntity.AddedAt = track.AddedAt;
-            }
-            else
-            {
-                trackEntity = mapper.Map<Track>(track);
+                trackEntity = mapper.Map<Track>(track.Track);
                 trackEntity.AlbumId = albumId;
-                trackEntity.PlaylistId = playlistId;
 
                 await dbContext.Tracks.AddAsync(trackEntity, cancellationToken);
 
@@ -196,6 +218,42 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
         catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
             throw new RepositoryException($"Failed to add/update track ({track.Track.Id}).", ex);
+        }
+    }
+
+    /// <exception cref="RepositoryException"/>
+    /// <exception cref="OperationCanceledException"/>
+    private async Task<SavedTrack> AddOrUpdateSavedTrack(Guid playlistId, Guid trackId, DateTimeOffset addedAt, CancellationToken cancellationToken)
+    {
+        try
+        {
+            SavedTrack? savedTrackEntity = await dbContext.SavedTracks.SingleOrDefaultAsync(st => st.TrackId == trackId && st.RemovedAt == null, cancellationToken);
+
+            if (savedTrackEntity != null)
+            {
+                // If an existing track is removed and re-added between executions (without the opportunity to set a removal date), it makes sense to update its added date here.
+                savedTrackEntity.AddedAt = savedTrackEntity.AddedAt;
+            }
+            else
+            {
+                savedTrackEntity = new()
+                {
+                    Id = Guid.NewGuid(),
+                    TrackId = trackId,
+                    PlaylistId = playlistId,
+                    AddedAt = addedAt
+                };
+
+                await dbContext.SavedTracks.AddAsync(savedTrackEntity, cancellationToken);
+            }
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            return savedTrackEntity;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
+        {
+            throw new RepositoryException($"Failed to add/update saved track ({trackId}) for playlist ({playlistId}).", ex);
         }
     }
 
@@ -248,11 +306,46 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
         }
     }
 
+    /// <exception cref="RepositoryException"/>
+    /// <exception cref="OperationCanceledException"/>
+    private async Task<SavedAlbum> AddOrUpdateSavedAlbum(Guid userId, Guid albumId, DateTimeOffset addedAt, CancellationToken cancellationToken)
+    {
+        try
+        {
+            SavedAlbum? savedAlbumEntity = await dbContext.SavedAlbums.SingleOrDefaultAsync(a => a.UserId == userId && a.AlbumId == albumId && a.RemovedAt == null, cancellationToken);
+
+            if (savedAlbumEntity != null)
+            {
+                // If an existing favorite album is removed and re-added between executions (without the opportunity to set a removal date), it makes sense to update its added date here.
+                savedAlbumEntity.AddedAt = savedAlbumEntity.AddedAt;
+            }
+            else
+            {
+                savedAlbumEntity = new()
+                {
+                    Id = Guid.NewGuid(),
+                    AlbumId = albumId,
+                    UserId = userId,
+                    AddedAt = addedAt
+                };
+
+                await dbContext.SavedAlbums.AddAsync(savedAlbumEntity, cancellationToken);
+            }
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            return savedAlbumEntity;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
+        {
+            throw new RepositoryException($"Failed to add/update saved album ({albumId}) for user ({userId}).", ex);
+        }
+    }
 
     /// <exception cref="OperationCanceledException"/>
-    private async Task RemoveMissingTracks(List<Guid> trackIds, CancellationToken cancellationToken)
+    private async Task RemoveMissingSavedTracks(List<Guid> trackIds, CancellationToken cancellationToken)
     {
-        Track[] missingTracks = await dbContext.Tracks.Where(t => !trackIds.Contains(t.Id) && t.RemovedAt == null)
+        SavedTrack[] missingTracks = await dbContext.SavedTracks.Where(t => !trackIds.Contains(t.Id) && t.RemovedAt == null)
             .ToArrayAsync(cancellationToken);
 
         if (missingTracks.Length == 0)
@@ -260,7 +353,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
-        foreach (Track track in missingTracks)
+        foreach (SavedTrack track in missingTracks)
             track.RemovedAt = now;
 
         await dbContext.SaveChangesAsync(cancellationToken);

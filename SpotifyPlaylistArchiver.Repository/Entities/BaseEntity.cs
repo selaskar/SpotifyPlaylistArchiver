@@ -1,6 +1,6 @@
 ﻿namespace SpotifyPlaylistArchiver.Repository.Entities;
 
-internal class BaseEntity
+internal abstract class BaseEntity
 {
     public Guid Id { get; set; }
 }

@@ -2,7 +2,7 @@
 
 namespace SpotifyPlaylistArchiver.Repository.Entities;
 
-internal class User : TrackedEntity
+internal class User : ExternalTrackedEntity
 {
     [StringLength(250)]
     public required string Username { get; set; }

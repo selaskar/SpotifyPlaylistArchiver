@@ -10,12 +10,14 @@ namespace SpotifyPlaylistArchiver.ViewModels.Services;
 
 internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMusicLibraryClient
 {
-    private const string SpotifyApiBaseUrl = "https://api.spotify.com/v1/";
+    private const string ApiBaseUrl = "https://api.spotify.com/v1/";
+
+    private const string MePath = "me";
 
     /// <inheritdoc/>
     public async Task<User> GetProfile(string accessToken, CancellationToken cancellationToken)
     {
-        HttpRequestMessage requestMessage = new(HttpMethod.Get, $"{SpotifyApiBaseUrl}/me");
+        HttpRequestMessage requestMessage = new(HttpMethod.Get, $"{ApiBaseUrl}/{MePath}");
 
         try
         {
@@ -35,12 +37,22 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMus
     }
 
     /// <inheritdoc/>
-    public async Task<SavedTrack[]> FetchFavorites(string accessToken, CancellationToken cancellationToken)
+    public async Task<SavedTrack[]> FetchFavoriteTracks(string accessToken, CancellationToken cancellationToken) 
+        => await FetchInLoop<SavedTrack, TracksResponse>(accessToken, "tracks", cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<SavedAlbum[]> FetchFavoriteAlbums(string accessToken, CancellationToken cancellationToken)
+        => await FetchInLoop<SavedAlbum, AlbumsResponse>(accessToken, "albums", cancellationToken);
+
+
+    private async Task<TResult[]> FetchInLoop<TResult, TResponse>(string accessToken, string path, CancellationToken cancellationToken)
+        where TResponse: ResponseBase<TResult>
     {
         int offset = 0, limit = 50;
 
-        TracksResponse? tracksResponse;
-        SavedTrack[]? savedTracks = null;
+        TResponse? response;
+        TResult[]? results = null;
+
         do
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -51,31 +63,30 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMus
                 { "limit", limit.ToString() }
             };
 
-            HttpRequestMessage requestMessage = new(HttpMethod.Get, $"{SpotifyApiBaseUrl}/me/tracks{query.ToQueryString().Value}");
+            HttpRequestMessage requestMessage = new(HttpMethod.Get, $"{ApiBaseUrl}/{MePath}/{path}{query.ToQueryString().Value}");
 
             try
             {
-                tracksResponse = await Request<TracksResponse>(accessToken, requestMessage, cancellationToken);
+                response = await Request<TResponse>(accessToken, requestMessage, cancellationToken);
 
-                if (tracksResponse == null)
+                if (response == null)
                     break;
 
-                savedTracks ??= new SavedTrack[tracksResponse.Total];
+                results ??= new TResult[response.Total];
 
-                Array.Copy(tracksResponse.Items, 0, savedTracks, offset, tracksResponse.Items.Length);
+                Array.Copy(response.Items, 0, results, offset, response.Items.Length);
             }
             catch (Exception ex) when (ex is not OperationCanceledException and not MusicLibraryException)
             {
-                throw new MusicLibraryException("An error occurred while fetching the favorites.", ex);
+                throw new MusicLibraryException($"An error occurred while fetching from {path}.", ex);
             }
 
             offset += limit;
         }
-        while (tracksResponse.Offset + tracksResponse.Limit < tracksResponse.Total);
+        while (response.Offset + response.Limit < response.Total);
 
-        return savedTracks!;
+        return results!;
     }
-
 
 
     /// <exception cref="MusicLibraryException" />
@@ -121,7 +132,7 @@ internal class ProfileResponse
     public required string Id { get; set; }
 }
 
-internal class TracksResponse
+internal class ResponseBase<T>
 {
     public int Offset { get; set; }
 
@@ -129,5 +140,13 @@ internal class TracksResponse
 
     public int Total { get; set; }
 
-    public required SavedTrack[] Items { get; set; }
+    public required T[] Items { get; set; }
+}
+
+internal class TracksResponse : ResponseBase<SavedTrack>
+{
+}
+
+internal class AlbumsResponse : ResponseBase<SavedAlbum>
+{
 }

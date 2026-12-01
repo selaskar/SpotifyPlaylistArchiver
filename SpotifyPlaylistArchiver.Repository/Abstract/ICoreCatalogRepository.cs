@@ -7,5 +7,9 @@ public interface ICoreCatalogRepository
 {
     /// <exception cref="OperationCanceledException"/>
     /// <exception cref="RepositoryException"/>
-    Task SaveCatalog(Playlist playlist, CancellationToken cancellationToken);
+    Task SavePlaylist(Playlist playlist, CancellationToken cancellationToken);
+
+    /// <exception cref="OperationCanceledException"/>
+    /// <exception cref="RepositoryException"/>
+    Task SaveFavoriteAlbums(User user, SavedAlbum[] albums, CancellationToken cancellationToken);
 }

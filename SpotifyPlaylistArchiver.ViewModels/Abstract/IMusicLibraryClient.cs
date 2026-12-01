@@ -11,5 +11,9 @@ public interface IMusicLibraryClient
 
     /// <exception cref="MusicLibraryException" />
     /// <exception cref="OperationCanceledException"/>
-    Task<SavedTrack[]> FetchFavorites(string accessToken, CancellationToken cancellationToken);
+    Task<SavedTrack[]> FetchFavoriteTracks(string accessToken, CancellationToken cancellationToken);
+
+    /// <exception cref="MusicLibraryException" />
+    /// <exception cref="OperationCanceledException"/>
+    Task<SavedAlbum[]> FetchFavoriteAlbums(string accessToken, CancellationToken cancellationToken);
 }
