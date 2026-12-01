@@ -1,6 +1,8 @@
 ﻿# Spotify Playlist Archiver
 
-Fetches favorite songs and albums of users, and saves them to a personal database to track the catalog over time.
+Fetches the favorite songs and albums of the user from Spotify, and saves them to a personal database to track their personal catalog over time.
+
+Currently available on Android and Windows.
 
 ## Dev Guidelines
 
