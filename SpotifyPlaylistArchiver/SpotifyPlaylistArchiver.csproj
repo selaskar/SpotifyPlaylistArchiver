@@ -110,6 +110,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Update="Views\SpotifyPage.xaml.cs">
+      <DependentUpon>SpotifyPage.xaml</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
     <MauiXaml Update="Views\AuthenticationCodePopup.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>

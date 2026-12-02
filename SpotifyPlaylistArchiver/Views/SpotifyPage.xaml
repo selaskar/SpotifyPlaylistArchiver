@@ -13,7 +13,7 @@
 				   Aspect="AspectFit"
 				   SemanticProperties.Description="dot net bot in a hovercraft number nine" />
 
-			<Label Text="Spotify Playlist Archiver"
+			<Label Text="Archive liked songs and albums on Spotify"
 				   Style="{StaticResource Headline}"
 				   SemanticProperties.HeadingLevel="Level1" />
 
