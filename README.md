@@ -1,14 +1,21 @@
-﻿# Spotify Playlist Archiver
-
-Fetches the favorite songs and albums of the user from Spotify, and saves them to a personal database to track their personal catalog over time.
+﻿# Online Profile Archiver
 
 Currently available on Android and Windows.
 
-# Data Privacy
+## Spotify Playlist Archiver
+
+Fetches the favorite songs and albums of the user from Spotify, and saves them to a personal database to track their personal catalog over time.
+
+### To-Does
+
+- [ ] User's followed artists will be fetched, too.
+- [ ] Create unique indices around Spotify id columns
+
+## Data Privacy
 
 * The application has no backend systems. All operations take place on the client application. The data is saved on the user's choice of personal database.
 
-# Responsibility
+## Responsibility
 
 * The application has a read-only access to the user's Spotify account. You can always revoke the access from your Spotify account settings.
 
@@ -49,9 +56,8 @@ adb reverse tcp:1433 tcp:1433
 
 ## TO-DOES
 
-- [ ] User's followed artists will be fetched, too.
 - [ ] An option to clear the token cache for database authentication.
 - [ ] AutoMapper license, or move to a source generator-based mapper.
 - [ ] Date/time provider
-- [ ] Create unique indices around Spotify id columns
 - [ ] Add Azure Monitor
+- [ ] Contacts archiver

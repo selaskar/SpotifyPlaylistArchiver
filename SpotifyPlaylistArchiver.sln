@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.13.35913.81
+# Visual Studio Version 18
+VisualStudioVersion = 18.12.12412.261 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpotifyPlaylistArchiver", "SpotifyPlaylistArchiver\SpotifyPlaylistArchiver.csproj", "{490BF30C-B7BA-40EE-BCCA-A1CB55909258}"
 EndProject
@@ -11,6 +11,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 	ProjectSection(SolutionItems) = preProject
 		.editorconfig = .editorconfig
 		.gitignore = .gitignore
+		exclusion.dic = exclusion.dic
 		README.md = README.md
 	EndProjectSection
 EndProject
@@ -19,6 +20,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpotifyPlaylistArchiver.Models", "SpotifyPlaylistArchiver.Models\SpotifyPlaylistArchiver.Models.csproj", "{3D75D318-7FB9-401D-84D6-40D10A9DF092}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpotifyPlaylistArchiver.DbUpdater", "SpotifyPlaylistArchiver.DbUpdater\SpotifyPlaylistArchiver.DbUpdater.csproj", "{10BABBD5-53BA-434C-B904-AAE304238119}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OnlineProfile.Archiver.Common", "OnlineProfile.Archiver.Common\OnlineProfile.Archiver.Common.csproj", "{EDDB213F-B85D-418F-8FE0-3DBA5B0CB90F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -47,6 +50,10 @@ Global
 		{10BABBD5-53BA-434C-B904-AAE304238119}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{10BABBD5-53BA-434C-B904-AAE304238119}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{10BABBD5-53BA-434C-B904-AAE304238119}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EDDB213F-B85D-418F-8FE0-3DBA5B0CB90F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EDDB213F-B85D-418F-8FE0-3DBA5B0CB90F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EDDB213F-B85D-418F-8FE0-3DBA5B0CB90F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EDDB213F-B85D-418F-8FE0-3DBA5B0CB90F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

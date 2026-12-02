@@ -3,10 +3,11 @@
 
 using Duende.IdentityModel.Client;
 using Duende.IdentityModel.OidcClient.Browser;
+using Microsoft.Maui.Authentication;
 
-namespace SpotifyPlaylistArchiver.Authentication;
+namespace SpotifyPlaylistArchiver.ViewModels.Authentication;
 
-public class MauiAuthenticationBrowser : Duende.IdentityModel.OidcClient.Browser.IBrowser
+public class MauiAuthenticationBrowser : IBrowser
 {
     public async Task<BrowserResult> InvokeAsync(BrowserOptions options, CancellationToken cancellationToken = default)
     {
@@ -17,8 +18,10 @@ public class MauiAuthenticationBrowser : Duende.IdentityModel.OidcClient.Browser
                 new Uri(options.EndUrl),
                 cancellationToken);
 
-            var url = new RequestUrl("spotifyarchiver://callback")
+            var url = new RequestUrl(options.EndUrl)
                 .Create([.. result.Properties]);
+
+            //TODO: log error details
 
             return new BrowserResult
             {

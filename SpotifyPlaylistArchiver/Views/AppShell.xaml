@@ -4,10 +4,13 @@
 	   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
 	   xmlns:views="clr-namespace:SpotifyPlaylistArchiver.Views"
 	   Shell.FlyoutBehavior="Flyout"
-	   Title="Spotify Playlist Archiver">
+	   Title="Online Profile Archiver">
 
-	<ShellContent Title="Home"
-				  ContentTemplate="{DataTemplate views:MainPage}"
-				  Route="MainPage" />
+	<ShellContent Title="Spotify Favorites"
+				  ContentTemplate="{DataTemplate views:SpotifyPage}"
+				  Route="Spotify" />
 
+	<ShellContent Title="Trakt"
+				  ContentTemplate="{DataTemplate views:TraktPage}"
+				  Route="Trakt" />
 </Shell>

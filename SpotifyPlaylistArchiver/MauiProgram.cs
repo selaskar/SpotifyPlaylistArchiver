@@ -1,9 +1,7 @@
 ﻿using System.Reflection;
 using CommunityToolkit.Maui;
-using Duende.IdentityModel.OidcClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using SpotifyPlaylistArchiver.Authentication;
 using SpotifyPlaylistArchiver.Repository.Extensions;
 using SpotifyPlaylistArchiver.ViewModels.Extensions;
 using SpotifyPlaylistArchiver.Views;
@@ -25,27 +23,12 @@ public static class MauiProgram
             .UseMauiCommunityToolkit();
 
 #if DEBUG
-        builder.Logging.AddDebug();
+        builder.Logging.AddDebug().SetMinimumLevel(LogLevel.Debug);
 #endif
 
         IConfiguration appConfiguration = GetConfig();
 
         builder.Configuration.AddConfiguration(appConfiguration);
-
-
-        // setting up OidcClient for Spotify authentication.
-        builder.Services.AddSingleton(new OidcClient(new()
-        {
-            //TODO: configuration
-            Authority = "https://accounts.spotify.com/",
-
-            ClientId = "b710698b21444d6e8c77a863920bfacb",
-            LoadProfile = false,
-            Scope = "user-read-private user-library-read",
-            RedirectUri = "spotifyarchiver://callback",
-
-            Browser = new MauiAuthenticationBrowser()
-        }));
 
         builder.Services.ConfigureCoreRepository(appConfiguration);
 
@@ -53,7 +36,7 @@ public static class MauiProgram
 
         builder.Services.AddSingleton(Clipboard.Default);
 
-        // registering views.
+        // registering views
         builder.Services.AddTransientPopup<AuthenticationCodePopup>();
 
         return builder.Build();

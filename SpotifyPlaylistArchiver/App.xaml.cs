@@ -16,7 +16,7 @@ public partial class App : Application
         if (DeviceInfo.Idiom == DeviceIdiom.Desktop)
         {
             window.Width = 500;
-            window.Title = "Spotify Playlist Archiver";
+            window.Title = "Online Profile Archiver";
         }
 
         return window;

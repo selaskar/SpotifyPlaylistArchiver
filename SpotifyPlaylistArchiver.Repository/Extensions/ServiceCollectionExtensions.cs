@@ -52,7 +52,12 @@ internal class CustomAuthenticationProvider : SqlAuthenticationProvider
     // This method lets us implement our preferred way of token acquisition for a given SQL authentication method.
     public override async Task<SqlAuthenticationToken> AcquireTokenAsync(SqlAuthenticationParameters parameters)
     {
-        var context = new TokenRequestContext(["https://database.windows.net//.default"]);
+        // https://database.windows.net/.default
+        string scope = parameters.Resource.EndsWith("/.default", StringComparison.Ordinal)
+            ? parameters.Resource
+            : parameters.Resource + ".default";
+
+        var context = new TokenRequestContext([scope]);
 
         InteractiveBrowserCredential credential = new(new InteractiveBrowserCredentialOptions());
 

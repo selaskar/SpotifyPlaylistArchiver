@@ -11,10 +11,12 @@
     <PackageReference Include="Duende.IdentityModel.OidcClient" Version="7.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.Http.Extensions" Version="2.3.14" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Http.Diagnostics" Version="11.0.1" />
     <PackageReference Include="Microsoft.Maui.Essentials" Version="11.0.10" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OnlineProfile.Archiver.Common\OnlineProfile.Archiver.Common.csproj" />
     <ProjectReference Include="..\SpotifyPlaylistArchiver.Repository\SpotifyPlaylistArchiver.Repository.csproj" />
   </ItemGroup>
 

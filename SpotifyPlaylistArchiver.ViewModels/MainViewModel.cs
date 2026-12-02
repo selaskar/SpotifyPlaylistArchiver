@@ -1,7 +1,9 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Duende.IdentityModel.OidcClient;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Storage;
+using OnlineProfile.Archiver.Common;
 using SpotifyPlaylistArchiver.Models;
 using SpotifyPlaylistArchiver.Repository.Abstract;
 using SpotifyPlaylistArchiver.Repository.Exceptions;
@@ -10,7 +12,10 @@ using SpotifyPlaylistArchiver.ViewModels.Exceptions;
 
 namespace SpotifyPlaylistArchiver.ViewModels;
 
-public sealed partial class MainViewModel(OidcClient client, IMusicLibraryClient musicLibraryClient, ICoreCatalogRepository coreCatalogRepository) : ObservableObject
+public sealed partial class MainViewModel([FromKeyedServices(nameof(SupportedPlatforms.Spotify))] OidcClient client,
+    IMusicLibraryClient musicLibraryClient,
+    ICoreCatalogRepository coreCatalogRepository)
+    : ObservableObject
 {
     [ObservableProperty]
     public partial string? Message { get; set; }
@@ -18,7 +23,7 @@ public sealed partial class MainViewModel(OidcClient client, IMusicLibraryClient
     [RelayCommand]
     public async Task Authenticate()
     {
-        string cacheDir = Path.Combine(FileSystem.Current.CacheDirectory, "refresh");
+        string cacheDir = Path.Combine(FileSystem.Current.CacheDirectory, "spotify-refresh");
 
         Message = "Login Clicked";
 

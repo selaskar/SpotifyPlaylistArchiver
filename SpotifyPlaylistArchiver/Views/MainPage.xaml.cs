@@ -5,14 +5,14 @@ using SpotifyPlaylistArchiver.ViewModels;
 
 namespace SpotifyPlaylistArchiver.Views;
 
-public partial class MainPage : ContentPage
+public partial class SpotifyPage : ContentPage
 {
     private readonly MainViewModel _viewModel;
     private readonly AuthenticationCodeCarrier _authenticationCodeCarrier;
     private readonly IPopupService _popupService;
     private readonly ActiveDirectoryAuthenticationProvider _deviceFlowAuthenticationProvider;
 
-    public MainPage(MainViewModel viewModel, AuthenticationCodeCarrier authenticationCodeCarrier, IPopupService popupService, ActiveDirectoryAuthenticationProvider deviceFlowAuthenticationProvider)
+    public SpotifyPage(MainViewModel viewModel, AuthenticationCodeCarrier authenticationCodeCarrier, IPopupService popupService, ActiveDirectoryAuthenticationProvider deviceFlowAuthenticationProvider)
     {
         InitializeComponent();
 

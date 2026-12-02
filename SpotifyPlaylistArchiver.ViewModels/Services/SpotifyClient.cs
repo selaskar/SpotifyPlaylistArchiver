@@ -2,6 +2,7 @@
 using System.Text.Json.Serialization;
 using Duende.IdentityModel.Client;
 using Microsoft.AspNetCore.Http.Extensions;
+using OnlineProfile.Archiver.Common;
 using SpotifyPlaylistArchiver.Models;
 using SpotifyPlaylistArchiver.ViewModels.Abstract;
 using SpotifyPlaylistArchiver.ViewModels.Exceptions;
@@ -45,6 +46,8 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMus
         => await FetchInLoop<SavedAlbum, AlbumsResponse>(accessToken, "albums", cancellationToken);
 
 
+    /// <exception cref="MusicLibraryException" />
+    /// <exception cref="OperationCanceledException" />
     private async Task<TResult[]> FetchInLoop<TResult, TResponse>(string accessToken, string path, CancellationToken cancellationToken)
         where TResponse: ResponseBase<TResult>
     {
@@ -106,7 +109,7 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMus
 
     private HttpClient GetHttpClient(string accessToken)
     {
-        HttpClient client = httpClientFactory.CreateClient();
+        HttpClient client = httpClientFactory.CreateClient(nameof(SupportedPlatforms.Spotify));
         client.SetBearerToken(accessToken);
 
         return client;
