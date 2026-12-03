@@ -2,7 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Diagnostics;
 using Microsoft.Extensions.Logging;
-using OnlineProfile.Archiver.Common;
+using OnlineProfileArchiver.Common;
 using SpotifyPlaylistArchiver.ViewModels.Abstract;
 using SpotifyPlaylistArchiver.ViewModels.Authentication;
 using SpotifyPlaylistArchiver.ViewModels.Services;
@@ -15,10 +15,14 @@ public static class ServiceCollectionExtensions
     {
         services.AddHttpClient(nameof(SupportedPlatforms.Spotify));
 
-        services.AddHttpClient(nameof(SupportedPlatforms.Trakt)).AddExtendedHttpClientLogging(options =>
+        services.AddHttpClient(nameof(SupportedPlatforms.Trakt), client =>
         {
-            options.RequestPathParameterRedactionMode = HttpRouteParameterRedactionMode.None;
-        });
+            //TODO: config
+            client.DefaultRequestHeaders.Add("User-Agent", "Online Profile Archiver/1.0.0");
+            client.DefaultRequestHeaders.Add("trakt-api-version", "2");
+            client.DefaultRequestHeaders.Add("trakt-api-key", "HNkcpGU6O1nx8ZK2w80ZfOX0c7JlevWcu6vgb1iZki0");
+        })
+            .AddExtendedHttpClientLogging(options => options.RequestPathParameterRedactionMode = HttpRouteParameterRedactionMode.None);
 
 
         // setting up OIDC clients.
@@ -26,12 +30,10 @@ public static class ServiceCollectionExtensions
         {
             //TODO: configuration
             Authority = "https://accounts.spotify.com/",
-
             ClientId = "b710698b21444d6e8c77a863920bfacb",
-            LoadProfile = false,
             Scope = "user-read-private user-library-read",
             RedirectUri = "spotifyarchiver://callback",
-
+            LoadProfile = false,
             Browser = new MauiAuthenticationBrowser()
         }));
 
@@ -42,26 +44,27 @@ public static class ServiceCollectionExtensions
             {
                 //TODO: configuration
                 Authority = "https://trakt.tv/",
-
                 ClientId = "HNkcpGU6O1nx8ZK2w80ZfOX0c7JlevWcu6vgb1iZki0",
-                LoadProfile = false,
-                Scope = "profile offline_access",
+
+                // openid scope is necessary for identity token retrieval.
+                Scope = "profile openid offline_access",
                 RedirectUri = "spotifyarchiver://callback",
 
+                // The API's profile endpoint doesn't return Trakt id. Therefore, we need to load it from user info endpoint.
+                LoadProfile = true,
                 Browser = new MauiAuthenticationBrowser(),
-            };
+                LoggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>(),
 
-            options.LoggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+                HttpClientFactory = (_) =>
+                {
+                    var httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
+                    HttpClient httpClient = httpClientFactory.CreateClient(nameof(SupportedPlatforms.Trakt));
 
-            options.HttpClientFactory = (_) =>
-            {
-                var httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
-                var httpClient = httpClientFactory.CreateClient(nameof(SupportedPlatforms.Trakt));
+                    // https://developer.trakt.tv/docs/required-headers
+                    httpClient.DefaultRequestHeaders.Add("User-Agent", "Online Profile Archiver/1.0.0");
 
-                // https://developer.trakt.tv/docs/required-headers
-                httpClient.DefaultRequestHeaders.Add("User-Agent", "Online Profile Archiver/1.0.0");
-
-                return httpClient;
+                    return httpClient;
+                }
             };
 
             return new OidcClient(options);
@@ -69,11 +72,13 @@ public static class ServiceCollectionExtensions
 
 
         services.AddSingleton<IMusicLibraryClient, SpotifyClient>();
+        services.AddSingleton<IMediaLibraryClient, TraktClient>();
 
         services.AddSingleton<AuthenticationCodeCarrier>();
 
-        services.AddTransient<MainViewModel>();
+        services.AddTransient<SpotifyViewModel>();
         services.AddTransient<AuthenticationCodeViewModel>();
+        services.AddTransient<TraktViewModel>();
 
         return services;
     }

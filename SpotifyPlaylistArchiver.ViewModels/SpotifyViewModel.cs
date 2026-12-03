@@ -2,9 +2,8 @@
 using CommunityToolkit.Mvvm.Input;
 using Duende.IdentityModel.OidcClient;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Maui.Storage;
-using OnlineProfile.Archiver.Common;
-using SpotifyPlaylistArchiver.Models;
+using OnlineProfileArchiver.Common;
+using SpotifyPlaylistArchiver.Models.Spotify;
 using SpotifyPlaylistArchiver.Repository.Abstract;
 using SpotifyPlaylistArchiver.Repository.Exceptions;
 using SpotifyPlaylistArchiver.ViewModels.Abstract;
@@ -12,64 +11,23 @@ using SpotifyPlaylistArchiver.ViewModels.Exceptions;
 
 namespace SpotifyPlaylistArchiver.ViewModels;
 
-public sealed partial class MainViewModel([FromKeyedServices(nameof(SupportedPlatforms.Spotify))] OidcClient client,
+public sealed partial class SpotifyViewModel([FromKeyedServices(nameof(SupportedPlatforms.Spotify))] OidcClient client,
     IMusicLibraryClient musicLibraryClient,
     ICoreCatalogRepository coreCatalogRepository)
-    : ObservableObject
+    : ArchiverViewModelBase(client)
 {
-    [ObservableProperty]
-    public partial string? Message { get; set; }
+    private protected override SupportedPlatforms Platform => SupportedPlatforms.Spotify;
 
-    [RelayCommand]
-    public async Task Authenticate()
-    {
-        string cacheDir = Path.Combine(FileSystem.Current.CacheDirectory, "spotify-refresh");
-
-        Message = "Login Clicked";
-
-        dynamic result;
-        if (!File.Exists(cacheDir))
-            result = await client.LoginAsync();
-        else
-        {
-            var refresh = await File.ReadAllTextAsync(cacheDir);
-            result = await client.RefreshTokenAsync(refresh);
-        }
-
-        if (result.IsError)
-        {
-            Message = result.Error;
-            File.Delete(cacheDir);
-            return;
-        }
-
-        CurrentAccessToken = result.AccessToken;
-
-        if (!string.IsNullOrWhiteSpace(result.RefreshToken))
-            await File.WriteAllTextAsync(cacheDir, result.RefreshToken);
-
-        Message = "Music library authentication succeeded.";
-    }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(FetchFavoritesCommand))]
-    private partial string? CurrentAccessToken { get; set; }
-
-
-    private bool CanFetchFavorites() => !string.IsNullOrEmpty(CurrentAccessToken);
-
-    //TODO: bind the cancelation command to UI.
-    [RelayCommand(CanExecute = nameof(CanFetchFavorites), IncludeCancelCommand = true)]
-    public async Task FetchFavorites(CancellationToken cancellationToken)
+    private protected override async Task FetchProfile(CancellationToken cancellationToken)
     {
         Message = "Fetching of favorites from music library initiated.";
 
         try
         {
-            User user = await musicLibraryClient.GetProfile(CurrentAccessToken!, cancellationToken);
+            User user = await musicLibraryClient.GetProfile(AuthenticationResult?.AccessToken!, cancellationToken);
 
 
-            SavedTrack[] savedTracks = await musicLibraryClient.FetchFavoriteTracks(CurrentAccessToken!, cancellationToken);
+            SavedTrack[] savedTracks = await musicLibraryClient.FetchFavoriteTracks(AuthenticationResult?.AccessToken!, cancellationToken);
 
             Favorites = new Playlist()
             {
@@ -80,7 +38,7 @@ public sealed partial class MainViewModel([FromKeyedServices(nameof(SupportedPla
             };
 
 
-            SavedAlbums = await musicLibraryClient.FetchFavoriteAlbums(CurrentAccessToken!, cancellationToken);
+            SavedAlbums = await musicLibraryClient.FetchFavoriteAlbums(AuthenticationResult?.AccessToken!, cancellationToken);
 
             Message = $"Fetched {Favorites.SavedTracks.Length} tracks and {SavedAlbums.Length} albums.";
         }
@@ -88,7 +46,7 @@ public sealed partial class MainViewModel([FromKeyedServices(nameof(SupportedPla
         {
             Message = "Fetching of favorites canceled.";
         }
-        catch (MusicLibraryException ex)
+        catch (AbstractLibraryException ex)
         {
             Message = ex.ToString();
         }
@@ -103,10 +61,9 @@ public sealed partial class MainViewModel([FromKeyedServices(nameof(SupportedPla
     private partial SavedAlbum[]? SavedAlbums { get; set; }
 
 
-    private bool CanSaveCatalog() => Favorites != null && SavedAlbums != null;
+    private protected override bool CanSaveCatalog() => Favorites != null && SavedAlbums != null;
 
-    [RelayCommand(CanExecute = nameof(CanSaveCatalog), IncludeCancelCommand = true)]
-    public async Task SaveCatalog(CancellationToken cancellationToken)
+    private protected override async Task SaveCatalog(CancellationToken cancellationToken)
     {
         try
         {

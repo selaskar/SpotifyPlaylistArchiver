@@ -1,19 +1,18 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
-using Duende.IdentityModel.Client;
-using Microsoft.AspNetCore.Http.Extensions;
-using OnlineProfile.Archiver.Common;
-using SpotifyPlaylistArchiver.Models;
+﻿using Microsoft.AspNetCore.Http.Extensions;
+using OnlineProfileArchiver.Common;
+using SpotifyPlaylistArchiver.Models.Spotify;
 using SpotifyPlaylistArchiver.ViewModels.Abstract;
 using SpotifyPlaylistArchiver.ViewModels.Exceptions;
 
 namespace SpotifyPlaylistArchiver.ViewModels.Services;
 
-internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMusicLibraryClient
+internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : AbstractLibraryClient(httpClientFactory), IMusicLibraryClient
 {
-    private const string ApiBaseUrl = "https://api.spotify.com/v1/";
+    private protected override SupportedPlatforms Platform => SupportedPlatforms.Spotify;
 
-    private const string MePath = "me";
+    private protected override string ApiBaseUrl => "https://api.spotify.com/v1";
+
+    private protected override string MePath => "me";
 
     /// <inheritdoc/>
     public async Task<User> GetProfile(string accessToken, CancellationToken cancellationToken)
@@ -22,8 +21,7 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMus
 
         try
         {
-            ProfileResponse profile = await Request<ProfileResponse>(accessToken, requestMessage, cancellationToken)
-                ?? throw new MusicLibraryException("The basic user info returned empty.");
+            ProfileResponse profile = await Request<ProfileResponse>(accessToken, requestMessage, cancellationToken);
 
             return new User
             {
@@ -31,14 +29,14 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMus
                 Username = profile.Id
             };
         }
-        catch (Exception ex) when (ex is not OperationCanceledException and not MusicLibraryException)
+        catch (Exception ex) when (ex is not OperationCanceledException and not AbstractLibraryException)
         {
             throw new MusicLibraryException("An error occurred while fetching the basic using info.", ex);
         }
     }
 
     /// <inheritdoc/>
-    public async Task<SavedTrack[]> FetchFavoriteTracks(string accessToken, CancellationToken cancellationToken) 
+    public async Task<SavedTrack[]> FetchFavoriteTracks(string accessToken, CancellationToken cancellationToken)
         => await FetchInLoop<SavedTrack, TracksResponse>(accessToken, "tracks", cancellationToken);
 
     /// <inheritdoc/>
@@ -47,14 +45,15 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMus
 
 
     /// <exception cref="MusicLibraryException" />
+    /// <exception cref="AbstractLibraryException" />
     /// <exception cref="OperationCanceledException" />
     private async Task<TResult[]> FetchInLoop<TResult, TResponse>(string accessToken, string path, CancellationToken cancellationToken)
-        where TResponse: ResponseBase<TResult>
+        where TResponse : ResponseBase<TResult>
     {
         int offset = 0, limit = 50;
 
         TResponse? response;
-        TResult[]? results = null;
+        TResult[] results = []; // if there will be no favorites at all, this empty value will be returned.
 
         do
         {
@@ -72,14 +71,16 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMus
             {
                 response = await Request<TResponse>(accessToken, requestMessage, cancellationToken);
 
-                if (response == null)
+                if (!response.Items.Any())
                     break;
 
-                results ??= new TResult[response.Total];
+                // initializing the results array to its full length, once we know the total.
+                if (!results.Any())
+                    results = new TResult[response.Total];
 
                 Array.Copy(response.Items, 0, results, offset, response.Items.Length);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException and not MusicLibraryException)
+            catch (Exception ex) when (ex is not OperationCanceledException and not AbstractLibraryException)
             {
                 throw new MusicLibraryException($"An error occurred while fetching from {path}.", ex);
             }
@@ -88,68 +89,32 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : IMus
         }
         while (response.Offset + response.Limit < response.Total);
 
-        return results!;
-    }
-
-
-    /// <exception cref="MusicLibraryException" />
-    /// <exception cref="OperationCanceledException" />
-    private async Task<T?> Request<T>(string accessToken, HttpRequestMessage requestMessage, CancellationToken cancellationToken)
-    {
-        HttpClient client = GetHttpClient(accessToken);
-
-        HttpResponseMessage response = await client.SendAsync(requestMessage, cancellationToken);
-        if (!response.IsSuccessStatusCode)
-            throw new MusicLibraryException(response.ReasonPhrase!);
-
-        string content = await response.Content.ReadAsStringAsync(cancellationToken);
-
-        return Deserialize<T>(content);
-    }
-
-    private HttpClient GetHttpClient(string accessToken)
-    {
-        HttpClient client = httpClientFactory.CreateClient(nameof(SupportedPlatforms.Spotify));
-        client.SetBearerToken(accessToken);
-
-        return client;
-    }
-
-
-    private static readonly JsonSerializerOptions serializerOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
-    private static T? Deserialize<T>(string content)
-    {
-        return JsonSerializer.Deserialize<T>(content, serializerOptions);
+        return results;
     }
 }
 
-internal class ProfileResponse
+file class ProfileResponse
 {
-    [JsonPropertyName("account_id")]
-    public required string AccountId { get; set; }
+    public required string AccountId { get; init; }
 
-    public required string Id { get; set; }
+    public required string Id { get; init; }
 }
 
 internal class ResponseBase<T>
 {
-    public int Offset { get; set; }
+    public int Offset { get; init; }
 
-    public int Limit { get; set; }
+    public int Limit { get; init; }
 
-    public int Total { get; set; }
+    public int Total { get; init; }
 
-    public required T[] Items { get; set; }
+    public required T[] Items { get; init; }
 }
 
-internal class TracksResponse : ResponseBase<SavedTrack>
+file class TracksResponse : ResponseBase<SavedTrack>
 {
 }
 
-internal class AlbumsResponse : ResponseBase<SavedAlbum>
+file class AlbumsResponse : ResponseBase<SavedAlbum>
 {
 }

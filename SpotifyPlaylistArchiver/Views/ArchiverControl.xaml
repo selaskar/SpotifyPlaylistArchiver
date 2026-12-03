@@ -1,0 +1,38 @@
+﻿<ContentView x:Class="SpotifyPlaylistArchiver.Views.ArchiverControl"
+			 xmlns:views="clr-namespace:SpotifyPlaylistArchiver.Views"
+			 xmlns:viewModels="clr-namespace:SpotifyPlaylistArchiver.ViewModels;assembly=SpotifyPlaylistArchiver.ViewModels"
+			 x:DataType="viewModels:ArchiverViewModelBase">
+
+	<VerticalStackLayout Spacing="25">
+		<Image Source="dotnet_bot.png"
+			   HeightRequest="185"
+			   Aspect="AspectFit"
+			   SemanticProperties.Description="dot net bot in a hovercraft number nine" />
+
+		<!--<Label Text="Hello, World!" Style="{StaticResource SubHeadline}" SemanticProperties.HeadingLevel="Level2" />-->
+
+		<Label Text="{Binding TitleText, Source={RelativeSource Mode=FindAncestor,AncestorType={x:Type views:ArchiverControl}}}"
+			   Style="{StaticResource SubHeadline}"
+			   SemanticProperties.HeadingLevel="Level1" />
+
+		<Button Text="Authenticate"
+				HorizontalOptions="Fill"
+				Command="{Binding AuthenticateCommand}" />
+
+		<Label Text="Message:" />
+		<Editor HeightRequest="100"
+				Text="{Binding Message}" />
+
+		<Button Text="Fetch archive"
+				HorizontalOptions="Fill"
+				Command="{Binding FetchProfileCommand}" />
+
+		<Button Text="Save catalog"
+				HorizontalOptions="Fill"
+				Command="{Binding SaveCatalogCommand}" />
+
+		<Button Text="Cancel save"
+				HorizontalOptions="Fill"
+				Command="{Binding SaveCatalogCancelCommand}" />
+	</VerticalStackLayout>
+</ContentView>

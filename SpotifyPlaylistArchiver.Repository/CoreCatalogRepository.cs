@@ -11,7 +11,7 @@ namespace SpotifyPlaylistArchiver.Repository;
 internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMapper mapper) : ICoreCatalogRepository
 {
     /// <inheritdoc/>
-    public async Task SavePlaylist(Models.Playlist playlist, CancellationToken cancellationToken)
+    public async Task SavePlaylist(Models.Spotify.Playlist playlist, CancellationToken cancellationToken)
     {
         try
         {
@@ -24,7 +24,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
                 Playlist playlistEntity = await AddOrUpdatePlaylist(userEntity, playlist, ct);
 
                 List<Guid> currentTrackIds = [];
-                foreach (Models.SavedTrack track in playlist.SavedTracks)
+                foreach (Models.Spotify.SavedTrack track in playlist.SavedTracks)
                 {
                     Album albumEntity = await AddOrUpdateAlbum(track.Track.Album, ct);
 
@@ -46,7 +46,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
     }
 
     /// <inheritdoc/>
-    public async Task SaveFavoriteAlbums(Models.User user, Models.SavedAlbum[] albums, CancellationToken cancellationToken)
+    public async Task SaveFavoriteAlbums(Models.Spotify.User user, Models.Spotify.SavedAlbum[] albums, CancellationToken cancellationToken)
     {
         try
         {
@@ -56,7 +56,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
             {
                 User userEntity = await AddOrUpdateUser(user, ct);
 
-                foreach (Models.SavedAlbum album in albums)
+                foreach (Models.Spotify.SavedAlbum album in albums)
                 {
                     Album albumEntity = await AddOrUpdateAlbum(album.Album, ct);
 
@@ -73,7 +73,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<User> AddOrUpdateUser(Models.User user, CancellationToken cancellationToken)
+    private async Task<User> AddOrUpdateUser(Models.Spotify.User user, CancellationToken cancellationToken)
     {
         try
         {
@@ -101,7 +101,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<Playlist> AddOrUpdatePlaylist(User userEntity, Models.Playlist playlist, CancellationToken cancellationToken)
+    private async Task<Playlist> AddOrUpdatePlaylist(User userEntity, Models.Spotify.Playlist playlist, CancellationToken cancellationToken)
     {
         try
         {
@@ -130,7 +130,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<Album> AddOrUpdateAlbum(Models.Album album, CancellationToken cancellationToken)
+    private async Task<Album> AddOrUpdateAlbum(Models.Spotify.Album album, CancellationToken cancellationToken)
     {
         try
         {
@@ -143,7 +143,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
                 await dbContext.Albums.AddAsync(albumEntity, cancellationToken);
 
-                foreach (Models.Artist artist in album.Artists)
+                foreach (Models.Spotify.Artist artist in album.Artists)
                     await AddOrUpdateAlbumArtist(albumEntity.Id, artist, cancellationToken);
 
                 await dbContext.SaveChangesAsync(cancellationToken);
@@ -159,7 +159,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<AlbumArtist> AddOrUpdateAlbumArtist(Guid albumId, Models.Artist artist, CancellationToken cancellationToken)
+    private async Task<AlbumArtist> AddOrUpdateAlbumArtist(Guid albumId, Models.Spotify.Artist artist, CancellationToken cancellationToken)
     {
         try
         {
@@ -190,7 +190,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<Track> AddOrUpdateTrack(Guid albumId, Models.SavedTrack track, CancellationToken cancellationToken)
+    private async Task<Track> AddOrUpdateTrack(Guid albumId, Models.Spotify.SavedTrack track, CancellationToken cancellationToken)
     {
         try
         {
@@ -203,7 +203,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
                 await dbContext.Tracks.AddAsync(trackEntity, cancellationToken);
 
-                foreach (Models.Artist artist in track.Track.Artists)
+                foreach (Models.Spotify.Artist artist in track.Track.Artists)
                 {
                     Artist artistEntity = await AddOrUpdateArtist(artist, cancellationToken);
 
@@ -259,7 +259,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<Artist> AddOrUpdateArtist(Models.Artist artist, CancellationToken cancellationToken)
+    private async Task<Artist> AddOrUpdateArtist(Models.Spotify.Artist artist, CancellationToken cancellationToken)
     {
         try
         {

@@ -6,11 +6,18 @@
 	   Shell.FlyoutBehavior="Flyout"
 	   Title="Online Profile Archiver">
 
-	<ShellContent Title="Spotify Favorites"
-				  ContentTemplate="{DataTemplate views:SpotifyPage}"
-				  Route="Spotify" />
+	<FlyoutItem Title="Spotify Favorites"
+				IsVisible="True">
+		<Tab>
+			<ShellContent ContentTemplate="{DataTemplate views:SpotifyPage}"
+						  Route="Spotify" />
+		</Tab>
+	</FlyoutItem>
 
-	<ShellContent Title="Trakt"
-				  ContentTemplate="{DataTemplate views:TraktPage}"
-				  Route="Trakt" />
+	<FlyoutItem Title="Trakt Movies and TV Shows">
+		<Tab>
+			<ShellContent ContentTemplate="{DataTemplate views:TraktPage}"
+						  Route="Trakt" />
+		</Tab>
+	</FlyoutItem>
 </Shell>

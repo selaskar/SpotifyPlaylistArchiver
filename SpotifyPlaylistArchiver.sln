@@ -21,7 +21,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpotifyPlaylistArchiver.Mod
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpotifyPlaylistArchiver.DbUpdater", "SpotifyPlaylistArchiver.DbUpdater\SpotifyPlaylistArchiver.DbUpdater.csproj", "{10BABBD5-53BA-434C-B904-AAE304238119}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OnlineProfile.Archiver.Common", "OnlineProfile.Archiver.Common\OnlineProfile.Archiver.Common.csproj", "{EDDB213F-B85D-418F-8FE0-3DBA5B0CB90F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OnlineProfileArchiver.Common", "OnlineProfileArchiver.Common\OnlineProfileArchiver.Common.csproj", "{EDDB213F-B85D-418F-8FE0-3DBA5B0CB90F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

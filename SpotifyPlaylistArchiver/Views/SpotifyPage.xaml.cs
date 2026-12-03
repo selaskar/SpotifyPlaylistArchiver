@@ -7,12 +7,12 @@ namespace SpotifyPlaylistArchiver.Views;
 
 public partial class SpotifyPage : ContentPage
 {
-    private readonly MainViewModel _viewModel;
+    private readonly SpotifyViewModel _viewModel;
     private readonly AuthenticationCodeCarrier _authenticationCodeCarrier;
     private readonly IPopupService _popupService;
     private readonly ActiveDirectoryAuthenticationProvider _deviceFlowAuthenticationProvider;
 
-    public SpotifyPage(MainViewModel viewModel, AuthenticationCodeCarrier authenticationCodeCarrier, IPopupService popupService, ActiveDirectoryAuthenticationProvider deviceFlowAuthenticationProvider)
+    public SpotifyPage(SpotifyViewModel viewModel, AuthenticationCodeCarrier authenticationCodeCarrier, IPopupService popupService, ActiveDirectoryAuthenticationProvider deviceFlowAuthenticationProvider)
     {
         InitializeComponent();
 

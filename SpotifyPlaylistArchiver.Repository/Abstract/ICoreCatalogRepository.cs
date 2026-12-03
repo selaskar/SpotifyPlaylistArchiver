@@ -1,4 +1,4 @@
-﻿using SpotifyPlaylistArchiver.Models;
+﻿using SpotifyPlaylistArchiver.Models.Spotify;
 using SpotifyPlaylistArchiver.Repository.Exceptions;
 
 namespace SpotifyPlaylistArchiver.Repository.Abstract;

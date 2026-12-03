@@ -1,6 +1,4 @@
-﻿using System.Text.Json.Serialization;
-
-namespace SpotifyPlaylistArchiver.Models;
+﻿namespace SpotifyPlaylistArchiver.Models.Spotify;
 
 public class Track
 {
@@ -8,7 +6,6 @@ public class Track
 
     public required string Name { get; set; }
 
-    [JsonPropertyName("is_local")]
     public required bool IsLocal { get; set; }
 
     public required Album Album { get; set; }

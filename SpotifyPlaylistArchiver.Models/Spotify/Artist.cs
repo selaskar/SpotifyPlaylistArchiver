@@ -1,4 +1,4 @@
-﻿namespace SpotifyPlaylistArchiver.Models;
+﻿namespace SpotifyPlaylistArchiver.Models.Spotify;
 
 public class Artist
 {

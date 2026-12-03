@@ -1,9 +1,12 @@
 ﻿<ContentPage x:Class="SpotifyPlaylistArchiver.Views.TraktPage"
-             Title="Trakt">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+			 xmlns:views="clr-namespace:SpotifyPlaylistArchiver.Views"
+			 xmlns:viewModels="clr-namespace:SpotifyPlaylistArchiver.ViewModels;assembly=SpotifyPlaylistArchiver.ViewModels"
+			 x:DataType="viewModels:TraktViewModel">
+
+	<ScrollView>
+		<VerticalStackLayout Padding="30,0"
+							 Spacing="25">
+			<views:ArchiverControl TitleText="Archive movies, TV shows and episodes in your watched and custom lists"/>
+		</VerticalStackLayout>
+	</ScrollView>
 </ContentPage>

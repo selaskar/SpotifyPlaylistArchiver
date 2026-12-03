@@ -1,4 +1,4 @@
-﻿namespace SpotifyPlaylistArchiver.Models;
+﻿namespace SpotifyPlaylistArchiver.Models.Spotify;
 
 // Mainly holds Liked Songs list info. Custom playlists could have additional fields.
 public class Playlist

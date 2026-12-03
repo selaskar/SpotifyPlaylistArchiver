@@ -116,6 +116,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <MauiXaml Update="Views\ArchiverControl.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </MauiXaml>
     <MauiXaml Update="Views\AuthenticationCodePopup.xaml">
       <Generator>MSBuild:Compile</Generator>
     </MauiXaml>
