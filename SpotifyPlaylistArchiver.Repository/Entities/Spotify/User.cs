@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace SpotifyPlaylistArchiver.Repository.Entities;
+namespace SpotifyPlaylistArchiver.Repository.Entities.Spotify;
 
 internal class User : ExternalTrackedEntity
 {

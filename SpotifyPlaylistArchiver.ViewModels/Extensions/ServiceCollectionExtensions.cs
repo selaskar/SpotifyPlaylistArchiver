@@ -50,7 +50,7 @@ public static class ServiceCollectionExtensions
                 Scope = "profile openid offline_access",
                 RedirectUri = "spotifyarchiver://callback",
 
-                // The API's profile endpoint doesn't return Trakt id. Therefore, we need to load it from user info endpoint.
+                // The API's profile endpoint doesn't return Trakt id. Therefore, we need to load it from the user info endpoint.
                 LoadProfile = true,
                 Browser = new MauiAuthenticationBrowser(),
                 LoggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>(),

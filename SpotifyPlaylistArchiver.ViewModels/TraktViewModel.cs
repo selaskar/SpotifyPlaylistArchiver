@@ -13,7 +13,7 @@ public partial class TraktViewModel([FromKeyedServices(nameof(SupportedPlatforms
 {
     private protected override SupportedPlatforms Platform => SupportedPlatforms.Trakt;
 
-    private protected override async Task FetchProfile(CancellationToken cancellationToken)
+    private protected override async Task FetchCatalog(CancellationToken cancellationToken)
     {
         Message = "Fetching of media catalog initiated.";
 

@@ -18,7 +18,7 @@ public sealed partial class SpotifyViewModel([FromKeyedServices(nameof(Supported
 {
     private protected override SupportedPlatforms Platform => SupportedPlatforms.Spotify;
 
-    private protected override async Task FetchProfile(CancellationToken cancellationToken)
+    private protected override async Task FetchCatalog(CancellationToken cancellationToken)
     {
         Message = "Fetching of favorites from music library initiated.";
 

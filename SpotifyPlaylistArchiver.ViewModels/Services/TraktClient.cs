@@ -25,7 +25,10 @@ internal sealed class TraktClient(IHttpClientFactory httpClientFactory) : Abstra
 
             return new TraktUser()
             {
-                Id = userId,
+                Id = new MediaId
+                {
+                    Trakt = userId,
+                },
                 Username = profile.Username,
             };
         }
@@ -41,16 +44,23 @@ internal sealed class TraktClient(IHttpClientFactory httpClientFactory) : Abstra
         HttpRequestMessage requestMessageMoviesMetadata = new(HttpMethod.Get, $"{ApiBaseUrl}/sync/watched/movies");
         HttpRequestMessage requestMessageShowsMetadata = new(HttpMethod.Get, $"{ApiBaseUrl}/sync/watched/shows");
 
-        HttpRequestMessage requestMessageMovies = new(HttpMethod.Get, $"{ApiBaseUrl}/users/me/history/movies");
-        HttpRequestMessage requestMessageEpisodes = new(HttpMethod.Get, $"{ApiBaseUrl}/users/me/history/episodes");
+        HttpRequestMessage requestMessageWatchedMovies = new(HttpMethod.Get, $"{ApiBaseUrl}/users/{MePath}/history/movies");
+        HttpRequestMessage requestMessageWatchedEpisodes = new(HttpMethod.Get, $"{ApiBaseUrl}/users/{MePath}/history/episodes");
+
+        HttpRequestMessage requestMessageWatchlistMovies = new(HttpMethod.Get, $"{ApiBaseUrl}/sync/watchlist/movie/listed_at/asc");
+        HttpRequestMessage requestMessageWatchlistShows = new(HttpMethod.Get, $"{ApiBaseUrl}/sync/watchlist/shows/listed_at/asc");
 
         try
         {
             MovieMetadataResponse[] movies = await Request<MovieMetadataResponse[]>(accessToken, requestMessageMoviesMetadata, cancellationToken);
             TvShowMetadataResponse[] tvShows = await Request<TvShowMetadataResponse[]>(accessToken, requestMessageShowsMetadata, cancellationToken);
 
-            WatchedMovie[] watchedMovies = await Request<WatchedMovie[]>(accessToken, requestMessageMovies, cancellationToken);
-            WatchedEpisode[] watchedEpisodes = await Request<WatchedEpisode[]>(accessToken, requestMessageEpisodes, cancellationToken);
+            WatchedMovie[] watchedMovies = await Request<WatchedMovie[]>(accessToken, requestMessageWatchedMovies, cancellationToken);
+            WatchedEpisode[] watchedEpisodes = await Request<WatchedEpisode[]>(accessToken, requestMessageWatchedEpisodes, cancellationToken);
+
+            // Since these don't include duplicate metadata, we can directly use them instead of combining with metadata lists.
+            WatchlistMovie[] watchlistMovies = await Request<WatchlistMovie[]>(accessToken, requestMessageWatchlistMovies, cancellationToken);
+            WatchlistTvShow[] watchlistTvShows = await Request<WatchlistTvShow[]>(accessToken, requestMessageWatchlistShows, cancellationToken);
 
             return null;
         }
@@ -74,30 +84,50 @@ file class Id
     public int Trakt { get; init; }
 
     public string? Imdb { get; init; }
-
 }
 
-file class WatchedMovie
+
+file abstract class WatchedItem
 {
     public long Id { get; init; }
 
     public DateTimeOffset WatchedAt { get; init; }
+}
 
+file class WatchedMovie : WatchedItem
+{
     public required Movie Movie { get; init; }
 }
 
-file class WatchedEpisode
+file class WatchedEpisode : WatchedItem
 {
-    public long Id { get; init; }
-
-    public DateTimeOffset WatchedAt { get; init; }
-
     public required TvShow Show { get; init; }
 
     public required Episode Episode { get; init; }
 }
 
-file class Movie
+
+file abstract class WatchlistItem
+{
+    public long Id { get; init; }
+
+    public DateTimeOffset ListedAt { get; init; }
+
+    public string? Notes { get; init; }
+}
+
+file class WatchlistMovie : WatchlistItem
+{
+    public required Movie Movie { get; init; }
+}
+
+file class WatchlistTvShow : WatchlistItem
+{
+    public required TvShow Show { get; init; }
+}
+
+
+file abstract class Item
 {
     public required string Title { get; init; }
 
@@ -106,24 +136,23 @@ file class Movie
     public required Id Ids { get; init; }
 }
 
-file class TvShow
+file class Movie : Item
 {
-    public required string Title { get; init; }
+}
 
-    public int Year { get; init; }
-
-    public required Id Ids { get; init; }
+file class TvShow : Item
+{
 }
 
 file class Episode
 {
     public required string Title { get; init; }
 
+    public required Id Ids { get; init; }
+
     public int Season { get; init; }
 
     public int Number { get; init; }
-
-    public required Id Ids { get; init; }
 }
 
 

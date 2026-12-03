@@ -3,7 +3,7 @@
 // Mainly holds Liked Songs list info. Custom playlists could have additional fields.
 public class Playlist
 {
-    public string? Id { get; set; }
+    public required string Id { get; set; }
 
     public required User Owner { get; set; }
 

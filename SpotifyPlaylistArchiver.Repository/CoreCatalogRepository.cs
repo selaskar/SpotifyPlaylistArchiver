@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using SpotifyPlaylistArchiver.Repository.Abstract;
 using SpotifyPlaylistArchiver.Repository.DbContexts;
-using SpotifyPlaylistArchiver.Repository.Entities;
+using SpotifyPlaylistArchiver.Repository.Entities.Spotify;
 using SpotifyPlaylistArchiver.Repository.Exceptions;
 
 namespace SpotifyPlaylistArchiver.Repository;

@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using SpotifyPlaylistArchiver.Repository.Entities;
+using OnlineProfileArchiver.Common;
+using SpotifyPlaylistArchiver.Repository.Entities.Spotify;
 
 namespace SpotifyPlaylistArchiver.Repository.DbContexts;
 
@@ -27,6 +28,9 @@ public sealed class CoreCatalogDbContext(DbContextOptions<CoreCatalogDbContext> 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        //TODO: migration
+        modelBuilder.HasDefaultSchema(nameof(SupportedPlatforms.Spotify));
 
         modelBuilder.Entity<AlbumArtist>().ToTable(nameof(AlbumArtist));
 

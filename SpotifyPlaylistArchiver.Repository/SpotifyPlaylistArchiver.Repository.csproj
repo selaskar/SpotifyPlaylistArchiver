@@ -16,7 +16,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OnlineProfileArchiver.Common\OnlineProfileArchiver.Common.csproj" />
     <ProjectReference Include="..\SpotifyPlaylistArchiver.Models\SpotifyPlaylistArchiver.Models.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Entities\Trakt\" />
   </ItemGroup>
 
 </Project>

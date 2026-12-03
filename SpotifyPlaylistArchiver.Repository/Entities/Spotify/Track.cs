@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations.Schema;
 
-namespace SpotifyPlaylistArchiver.Repository.Entities;
+namespace SpotifyPlaylistArchiver.Repository.Entities.Spotify;
 
 internal class Track : NamedTrackedEntity
 {

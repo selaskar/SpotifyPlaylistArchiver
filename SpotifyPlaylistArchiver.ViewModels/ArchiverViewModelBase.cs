@@ -55,16 +55,15 @@ public abstract partial class ArchiverViewModelBase(OidcClient client) : Observa
     }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(FetchProfileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FetchCatalogCommand))]
     private protected partial AuthenticationResult? AuthenticationResult { get; private set; }
 
 
-    //TODO: ren to Catalog
-    private bool CanFetchProfile() => !string.IsNullOrEmpty(AuthenticationResult?.AccessToken);
+    private bool CanFetchCatalog() => !string.IsNullOrEmpty(AuthenticationResult?.AccessToken);
 
     //TODO: bind the cancelation command to UI.
-    [RelayCommand(CanExecute = nameof(CanFetchProfile), IncludeCancelCommand = true)]
-    private protected abstract Task FetchProfile(CancellationToken cancellationToken);
+    [RelayCommand(CanExecute = nameof(CanFetchCatalog), IncludeCancelCommand = true)]
+    private protected abstract Task FetchCatalog(CancellationToken cancellationToken);
 
 
     private protected abstract bool CanSaveCatalog();
