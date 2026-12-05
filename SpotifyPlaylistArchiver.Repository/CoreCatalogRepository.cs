@@ -3,15 +3,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using SpotifyPlaylistArchiver.Repository.Abstract;
 using SpotifyPlaylistArchiver.Repository.DbContexts;
-using SpotifyPlaylistArchiver.Repository.Entities;
+using SpotifyPlaylistArchiver.Repository.Entities.Spotify;
 using SpotifyPlaylistArchiver.Repository.Exceptions;
 
 namespace SpotifyPlaylistArchiver.Repository;
 
-internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMapper mapper) : ICoreCatalogRepository
+//TODO: ren file
+internal sealed class SpotifyCatalogRepository(SpotifyCatalogDbContext dbContext, IMapper mapper) : ISpotifyCatalogRepository
 {
     /// <inheritdoc/>
-    public async Task SavePlaylist(Models.Spotify.Playlist playlist, CancellationToken cancellationToken)
+    public async Task<Guid> SaveUser(Models.Spotify.User user, CancellationToken cancellationToken)
+    {
+        User userEntity = await AddOrUpdateUser(user, cancellationToken);
+        return userEntity.Id;
+    }
+
+    /// <inheritdoc/>
+    public async Task SavePlaylist(Guid userId, Models.Spotify.Playlist playlist, CancellationToken cancellationToken)
     {
         try
         {
@@ -19,9 +27,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
             await executionStrategy.ExecuteInTransactionAsync(async (ct) =>
             {
-                User userEntity = await AddOrUpdateUser(playlist.Owner, ct);
-
-                Playlist playlistEntity = await AddOrUpdatePlaylist(userEntity, playlist, ct);
+                Playlist playlistEntity = await AddOrUpdatePlaylist(userId, playlist, ct);
 
                 List<Guid> currentTrackIds = [];
                 foreach (Models.Spotify.SavedTrack track in playlist.SavedTracks)
@@ -30,7 +36,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
                     Track trackEntity = await AddOrUpdateTrack(albumEntity.Id, track, ct);
 
-                    SavedTrack savedTrackEntity = await AddOrUpdateSavedTrack(playlistEntity.Id, trackEntity.Id, track.AddedAt, ct);
+                    SavedTrack savedTrackEntity = await AddOrUpdateSavedTrack(playlistEntity.Id, trackEntity.Id, track, ct);
 
                     currentTrackIds.Add(savedTrackEntity.Id);
                 }
@@ -41,12 +47,12 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
-            throw new RepositoryException($"An error occurred while saving playlist ({playlist.Id}, {playlist.Name}) for user ({playlist.Owner.Id}).", ex);
+            throw new RepositoryException($"An error occurred while saving playlist ({playlist.SpotifyId}, {playlist.Name}) for user ({playlist.OwnerSpotifyId}).", ex);
         }
     }
 
     /// <inheritdoc/>
-    public async Task SaveFavoriteAlbums(Models.Spotify.User user, Models.Spotify.SavedAlbum[] albums, CancellationToken cancellationToken)
+    public async Task SaveFavoriteAlbums(Guid userId, Models.Spotify.SavedAlbum[] albums, CancellationToken cancellationToken)
     {
         try
         {
@@ -54,19 +60,20 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
 
             await executionStrategy.ExecuteInTransactionAsync(async (ct) =>
             {
-                User userEntity = await AddOrUpdateUser(user, ct);
-
+                List<Guid> currentAlbumIds = [];
                 foreach (Models.Spotify.SavedAlbum album in albums)
                 {
                     Album albumEntity = await AddOrUpdateAlbum(album.Album, ct);
 
-                    await AddOrUpdateSavedAlbum(userEntity.Id, albumEntity.Id, album.AddedAt, ct);
+                    await AddOrUpdateSavedAlbum(userId, albumEntity.Id, album, ct);
                 }
+
+                await RemoveMissingSavedAlbums(currentAlbumIds, ct);
             }, (_) => Task.FromResult(false), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
-            throw new RepositoryException($"An error occurred while saving favorite albums of user ({user.Id}).", ex);
+            throw new RepositoryException($"An error occurred while saving favorite albums of user ({userId}).", ex);
         }
     }
 
@@ -77,10 +84,13 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
     {
         try
         {
-            User? userEntity = await dbContext.Users.SingleOrDefaultAsync(u => u.SpotifyId == user.Id && u.RemovedAt == null, cancellationToken);
+            User? userEntity = await dbContext.Users.SingleOrDefaultAsync(u => u.ExternalId == user.SpotifyId, cancellationToken);
 
             if (userEntity != null)
+            {
                 userEntity.Username = user.Username;
+                userEntity.RemovedAt = null;
+            }
             else
             {
                 userEntity = mapper.Map<User>(user);
@@ -95,25 +105,28 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
-            throw new RepositoryException($"Failed to add/update user ({user.Id}, {user.Username}).", ex);
+            throw new RepositoryException($"Failed to add/update user ({user.SpotifyId}, {user.Username}).", ex);
         }
     }
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<Playlist> AddOrUpdatePlaylist(User userEntity, Models.Spotify.Playlist playlist, CancellationToken cancellationToken)
+    private async Task<Playlist> AddOrUpdatePlaylist(Guid userId, Models.Spotify.Playlist playlist, CancellationToken cancellationToken)
     {
         try
         {
-            Playlist? playlistEntity = await dbContext.Playlists.SingleOrDefaultAsync(p => p.SpotifyId == playlist.Id && p.RemovedAt == null, cancellationToken);
+            Playlist? playlistEntity = await dbContext.Playlists.SingleOrDefaultAsync(p => p.ExternalId == playlist.SpotifyId, cancellationToken);
 
             if (playlistEntity != null)
+            {
                 playlistEntity.Name = playlist.Name;
+                playlistEntity.RemovedAt = null;
+            }
             else
             {
                 playlistEntity = mapper.Map<Playlist>(playlist);
                 playlistEntity.AddedAt = DateTimeOffset.UtcNow;
-                playlistEntity.OwnerId = userEntity.Id;
+                playlistEntity.OwnerId = userId;
 
                 await dbContext.Playlists.AddAsync(playlistEntity, cancellationToken);
             }
@@ -124,7 +137,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
-            throw new RepositoryException($"Failed to add/update playlist ({playlist.Id}, {playlist.Name}).", ex);
+            throw new RepositoryException($"Failed to add/update playlist ({playlist.SpotifyId}, {playlist.Name}).", ex);
         }
     }
 
@@ -134,38 +147,84 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
     {
         try
         {
-            Album? albumEntity = await dbContext.Albums.SingleOrDefaultAsync(a => a.SpotifyId == album.Id && a.RemovedAt == null, cancellationToken);
+            Album? albumEntity = await dbContext.Albums.SingleOrDefaultAsync(a => a.ExternalId == album.SpotifyId, cancellationToken);
 
-            if (albumEntity == null)
+            if (albumEntity != null)
+            {
+                albumEntity.Name = album.Name;
+                albumEntity.RemovedAt = null;
+            }
+            else
             {
                 albumEntity = mapper.Map<Album>(album);
                 albumEntity.AddedAt = DateTimeOffset.UtcNow;
 
                 await dbContext.Albums.AddAsync(albumEntity, cancellationToken);
+            }
+            await dbContext.SaveChangesAsync(cancellationToken);
 
-                foreach (Models.Spotify.Artist artist in album.Artists)
-                    await AddOrUpdateAlbumArtist(albumEntity.Id, artist, cancellationToken);
+            //TODO: we need to be able to remove artists from albums, when they are done so in the platform.
+            foreach (Models.Spotify.Artist artist in album.Artists)
+            {
+                Artist artistEntity = await AddOrUpdateArtist(artist, cancellationToken);
 
-                await dbContext.SaveChangesAsync(cancellationToken);
+                await EnsureAlbumArtist(albumEntity.Id, artistEntity.Id, cancellationToken);
             }
 
             return albumEntity;
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
-            throw new RepositoryException($"Failed to add/update album ({album.Id}, {album.Name}).", ex);
+            throw new RepositoryException($"Failed to add/update album ({album.SpotifyId}, {album.Name}).", ex);
         }
     }
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<AlbumArtist> AddOrUpdateAlbumArtist(Guid albumId, Models.Spotify.Artist artist, CancellationToken cancellationToken)
+    private async Task<Track> AddOrUpdateTrack(Guid albumId, Models.Spotify.SavedTrack track, CancellationToken cancellationToken)
     {
         try
         {
-            Artist artistEntity = await AddOrUpdateArtist(artist, cancellationToken);
+            Track? trackEntity = await dbContext.Tracks.SingleOrDefaultAsync(t => t.ExternalId == track.Track.SpotifyId, cancellationToken);
 
-            AlbumArtist? albumArtistEntity = await dbContext.AlbumArtists.SingleOrDefaultAsync(aa => aa.AlbumId == albumId && aa.ArtistId == artistEntity.Id, cancellationToken);
+            if (trackEntity != null)
+            {
+                trackEntity.Name = trackEntity.Name;
+                trackEntity.RemovedAt = null;
+            }
+            else
+            {
+                trackEntity = mapper.Map<Track>(track.Track);
+                trackEntity.AlbumId = albumId;
+
+                await dbContext.Tracks.AddAsync(trackEntity, cancellationToken);
+            }
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            //TODO: we need to be able to remove artists from tracks, when they are done so in the platform.
+            foreach (Models.Spotify.Artist artist in track.Track.Artists)
+            {
+                Artist artistEntity = await AddOrUpdateArtist(artist, cancellationToken);
+
+                await EnsureTrackArtist(trackEntity.Id, artistEntity.Id, cancellationToken);
+            }
+
+
+            return trackEntity;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
+        {
+            throw new RepositoryException($"Failed to add/update track ({track.Track.SpotifyId}).", ex);
+        }
+    }
+
+    /// <exception cref="RepositoryException"/>
+    /// <exception cref="OperationCanceledException"/>
+    private async Task<AlbumArtist> EnsureAlbumArtist(Guid albumId, Guid artistId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            AlbumArtist? albumArtistEntity = await dbContext.AlbumArtists.SingleOrDefaultAsync(aa => aa.AlbumId == albumId && aa.ArtistId == artistId, cancellationToken);
 
             if (albumArtistEntity == null)
             {
@@ -173,7 +232,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
                 {
                     Id = Guid.NewGuid(),
                     AlbumId = albumId,
-                    ArtistId = artistEntity.Id,
+                    ArtistId = artistId,
                 };
 
                 await dbContext.AlbumArtists.AddAsync(albumArtistEntity, cancellationToken);
@@ -184,55 +243,120 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
-            throw new RepositoryException($"Failed to add/update artist ({artist.Id}, {artist.Name}) for album ({albumId}).", ex);
+            throw new RepositoryException($"Failed to ensure existence of album artist ({artistId}) for album ({albumId}).", ex);
         }
     }
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<Track> AddOrUpdateTrack(Guid albumId, Models.Spotify.SavedTrack track, CancellationToken cancellationToken)
+    private async Task<TrackArtist> EnsureTrackArtist(Guid trackId, Guid artistId, CancellationToken cancellationToken)
     {
         try
         {
-            Track? trackEntity = await dbContext.Tracks.SingleOrDefaultAsync(t => t.SpotifyId == track.Track.Id && t.RemovedAt == null, cancellationToken);
+            TrackArtist? trackArtistEntity = await dbContext.TrackArtists.SingleOrDefaultAsync(ta => ta.TrackId == trackId && ta.ArtistId == artistId, cancellationToken);
 
-            if (trackEntity == null)
+            if (trackArtistEntity == null)
             {
-                trackEntity = mapper.Map<Track>(track.Track);
-                trackEntity.AlbumId = albumId;
-
-                await dbContext.Tracks.AddAsync(trackEntity, cancellationToken);
-
-                foreach (Models.Spotify.Artist artist in track.Track.Artists)
+                trackArtistEntity = new()
                 {
-                    Artist artistEntity = await AddOrUpdateArtist(artist, cancellationToken);
+                    Id = Guid.NewGuid(),
+                    TrackId = trackId,
+                    ArtistId = artistId,
+                };
 
-                    await AddTrackArtist(trackEntity.Id, artistEntity.Id, cancellationToken);
-                }
+                await dbContext.TrackArtists.AddAsync(trackArtistEntity, cancellationToken);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            return trackArtistEntity;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
+        {
+            throw new RepositoryException($"Failed to ensure existence of track artist ({artistId} for track {trackId}).", ex);
+        }
+    }
+
+    /// <exception cref="RepositoryException"/>
+    /// <exception cref="OperationCanceledException"/>
+    private async Task<Artist> AddOrUpdateArtist(Models.Spotify.Artist artist, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Artist? artistEntity = await dbContext.Artists.SingleOrDefaultAsync(a => a.ExternalId == artist.SpotifyId, cancellationToken);
+
+            if (artistEntity != null)
+            {
+                artistEntity.Name = artist.Name;
+                artistEntity.RemovedAt = null;
+            }
+            else
+            {
+                artistEntity = mapper.Map<Artist>(artist);
+                artistEntity.AddedAt = DateTimeOffset.UtcNow;
+
+                await dbContext.Artists.AddAsync(artistEntity, cancellationToken);
+                await dbContext.SaveChangesAsync(cancellationToken);
+
+            }
+
+            return artistEntity;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
+        {
+            throw new RepositoryException($"Failed to add/update artist ({artist.SpotifyId}, {artist.Name}).", ex);
+        }
+    }
+
+    /// <exception cref="RepositoryException"/>
+    /// <exception cref="OperationCanceledException"/>
+    private async Task<SavedAlbum> AddOrUpdateSavedAlbum(Guid userId, Guid albumId, Models.Spotify.SavedAlbum savedAlbum, CancellationToken cancellationToken)
+    {
+        try
+        {
+            SavedAlbum? savedAlbumEntity = await dbContext.SavedAlbums.SingleOrDefaultAsync(a => a.UserId == userId && a.AlbumId == albumId && a.RemovedAt == null, cancellationToken);
+
+            if (savedAlbumEntity != null)
+            {
+                // If an existing favorite album is removed and re-added between executions (without the opportunity to set a removal date), it makes sense to update its added date here.
+                // See the unique key constraint on the SavedAlbum entity.
+                savedAlbumEntity.AddedAt = savedAlbum.AddedAt;
+            }
+            else
+            {
+                savedAlbumEntity = new()
+                {
+                    Id = Guid.NewGuid(),
+                    AlbumId = albumId,
+                    UserId = userId,
+                    AddedAt = savedAlbum.AddedAt
+                };
+
+                await dbContext.SavedAlbums.AddAsync(savedAlbumEntity, cancellationToken);
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return trackEntity;
+            return savedAlbumEntity;
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
         {
-            throw new RepositoryException($"Failed to add/update track ({track.Track.Id}).", ex);
+            throw new RepositoryException($"Failed to add/update saved album ({albumId}) for user ({userId}).", ex);
         }
     }
 
     /// <exception cref="RepositoryException"/>
     /// <exception cref="OperationCanceledException"/>
-    private async Task<SavedTrack> AddOrUpdateSavedTrack(Guid playlistId, Guid trackId, DateTimeOffset addedAt, CancellationToken cancellationToken)
+    private async Task<SavedTrack> AddOrUpdateSavedTrack(Guid playlistId, Guid trackId, Models.Spotify.SavedTrack savedTrack, CancellationToken cancellationToken)
     {
         try
         {
-            SavedTrack? savedTrackEntity = await dbContext.SavedTracks.SingleOrDefaultAsync(st => st.TrackId == trackId && st.RemovedAt == null, cancellationToken);
+            SavedTrack? savedTrackEntity = await dbContext.SavedTracks.SingleOrDefaultAsync(st => st.PlaylistId == playlistId && st.TrackId == trackId && st.RemovedAt == null, cancellationToken);
 
             if (savedTrackEntity != null)
             {
                 // If an existing track is removed and re-added between executions (without the opportunity to set a removal date), it makes sense to update its added date here.
-                savedTrackEntity.AddedAt = savedTrackEntity.AddedAt;
+                // See the uniqueness decision note on the entity class.
+                savedTrackEntity.AddedAt = savedTrack.AddedAt;
             }
             else
             {
@@ -241,7 +365,7 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
                     Id = Guid.NewGuid(),
                     TrackId = trackId,
                     PlaylistId = playlistId,
-                    AddedAt = addedAt
+                    AddedAt = savedTrack.AddedAt
                 };
 
                 await dbContext.SavedTracks.AddAsync(savedTrackEntity, cancellationToken);
@@ -257,89 +381,22 @@ internal sealed class CoreCatalogRepository(CoreCatalogDbContext dbContext, IMap
         }
     }
 
-    /// <exception cref="RepositoryException"/>
+
     /// <exception cref="OperationCanceledException"/>
-    private async Task<Artist> AddOrUpdateArtist(Models.Spotify.Artist artist, CancellationToken cancellationToken)
+    private async Task RemoveMissingSavedAlbums(List<Guid> albumIds, CancellationToken cancellationToken)
     {
-        try
-        {
-            Artist? artistEntity = await dbContext.Artists.SingleOrDefaultAsync(a => a.SpotifyId == artist.Id, cancellationToken);
+        SavedAlbum[] missingAlbums = await dbContext.SavedAlbums.Where(t => !albumIds.Contains(t.Id) && t.RemovedAt == null)
+            .ToArrayAsync(cancellationToken);
 
-            if (artistEntity == null)
-            {
-                artistEntity = mapper.Map<Artist>(artist);
-                artistEntity.AddedAt = DateTimeOffset.UtcNow;
+        if (missingAlbums.Length == 0)
+            return;
 
-                await dbContext.Artists.AddAsync(artistEntity, cancellationToken);
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
+        DateTimeOffset now = DateTimeOffset.UtcNow;
 
-            return artistEntity;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
-        {
-            throw new RepositoryException($"Failed to add/update artist ({artist.Id}, {artist.Name}).", ex);
-        }
-    }
+        foreach (SavedAlbum album in missingAlbums)
+            album.RemovedAt = now;
 
-    /// <exception cref="RepositoryException"/>
-    /// <exception cref="OperationCanceledException"/>
-    private async Task<TrackArtist> AddTrackArtist(Guid trackId, Guid artistId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            TrackArtist trackArtistEntity = new()
-            {
-                Id = Guid.NewGuid(),
-                TrackId = trackId,
-                ArtistId = artistId,
-            };
-
-            await dbContext.TrackArtists.AddAsync(trackArtistEntity, cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
-
-            return trackArtistEntity;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
-        {
-            throw new RepositoryException($"Failed to add track artist ({artistId} for track {trackId}).", ex);
-        }
-    }
-
-    /// <exception cref="RepositoryException"/>
-    /// <exception cref="OperationCanceledException"/>
-    private async Task<SavedAlbum> AddOrUpdateSavedAlbum(Guid userId, Guid albumId, DateTimeOffset addedAt, CancellationToken cancellationToken)
-    {
-        try
-        {
-            SavedAlbum? savedAlbumEntity = await dbContext.SavedAlbums.SingleOrDefaultAsync(a => a.UserId == userId && a.AlbumId == albumId && a.RemovedAt == null, cancellationToken);
-
-            if (savedAlbumEntity != null)
-            {
-                // If an existing favorite album is removed and re-added between executions (without the opportunity to set a removal date), it makes sense to update its added date here.
-                savedAlbumEntity.AddedAt = savedAlbumEntity.AddedAt;
-            }
-            else
-            {
-                savedAlbumEntity = new()
-                {
-                    Id = Guid.NewGuid(),
-                    AlbumId = albumId,
-                    UserId = userId,
-                    AddedAt = addedAt
-                };
-
-                await dbContext.SavedAlbums.AddAsync(savedAlbumEntity, cancellationToken);
-            }
-
-            await dbContext.SaveChangesAsync(cancellationToken);
-
-            return savedAlbumEntity;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException and not RepositoryException)
-        {
-            throw new RepositoryException($"Failed to add/update saved album ({albumId}) for user ({userId}).", ex);
-        }
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     /// <exception cref="OperationCanceledException"/>

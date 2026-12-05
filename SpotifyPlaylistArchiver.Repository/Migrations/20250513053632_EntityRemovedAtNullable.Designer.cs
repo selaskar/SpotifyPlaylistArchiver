@@ -11,7 +11,7 @@ using SpotifyPlaylistArchiver.Repository.DbContexts;
 
 namespace SpotifyPlaylistArchiver.Repository.Migrations
 {
-    [DbContext(typeof(CoreCatalogDbContext))]
+    [DbContext(typeof(SpotifyCatalogDbContext))]
     [Migration("20250513053632_EntityRemovedAtNullable")]
     partial class EntityRemovedAtNullable
     {

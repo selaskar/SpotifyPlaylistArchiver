@@ -3,13 +3,18 @@ using SpotifyPlaylistArchiver.Repository.Exceptions;
 
 namespace SpotifyPlaylistArchiver.Repository.Abstract;
 
-public interface ICoreCatalogRepository
+//TODO: ren file
+public interface ISpotifyCatalogRepository
 {
     /// <exception cref="OperationCanceledException"/>
     /// <exception cref="RepositoryException"/>
-    Task SavePlaylist(Playlist playlist, CancellationToken cancellationToken);
+    Task<Guid> SaveUser(User user, CancellationToken cancellationToken);
 
     /// <exception cref="OperationCanceledException"/>
     /// <exception cref="RepositoryException"/>
-    Task SaveFavoriteAlbums(User user, SavedAlbum[] albums, CancellationToken cancellationToken);
+    Task SavePlaylist(Guid userId, Playlist playlist, CancellationToken cancellationToken);
+
+    /// <exception cref="OperationCanceledException"/>
+    /// <exception cref="RepositoryException"/>
+    Task SaveFavoriteAlbums(Guid userId, SavedAlbum[] albums, CancellationToken cancellationToken);
 }

@@ -125,6 +125,7 @@ namespace SpotifyPlaylistArchiver.Repository.Migrations
                 table: "AlbumArtist",
                 column: "ArtistId");
 
+            //TODO: not sure why this index was automatically added.
             migrationBuilder.CreateIndex(
                 name: "IX_TrackArtist_ArtistId",
                 table: "TrackArtist",

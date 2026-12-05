@@ -13,44 +13,37 @@ namespace SpotifyPlaylistArchiver.ViewModels;
 
 public sealed partial class SpotifyViewModel([FromKeyedServices(nameof(SupportedPlatforms.Spotify))] OidcClient client,
     IMusicLibraryClient musicLibraryClient,
-    ICoreCatalogRepository coreCatalogRepository)
+    ISpotifyCatalogRepository spotifyCatalogRepository)
     : ArchiverViewModelBase(client)
 {
     private protected override SupportedPlatforms Platform => SupportedPlatforms.Spotify;
 
-    private protected override async Task FetchProfile(CancellationToken cancellationToken)
+
+    /// <inheritdoc/>
+    private protected override async Task FetchCatalogImp(CancellationToken cancellationToken)
     {
-        Message = "Fetching of favorites from music library initiated.";
+        User = await musicLibraryClient.GetProfile(AuthenticationResult?.AccessToken!, cancellationToken);
 
-        try
+
+        SavedTrack[] savedTracks = await musicLibraryClient.FetchFavoriteTracks(AuthenticationResult?.AccessToken!, cancellationToken);
+
+        Favorites = new Playlist()
         {
-            User user = await musicLibraryClient.GetProfile(AuthenticationResult?.AccessToken!, cancellationToken);
+            SpotifyId = "",
+            OwnerSpotifyId = User.SpotifyId,
+            Name = "Liked Songs",
+            SavedTracks = savedTracks.Where(t => !t.Track.IsLocal).ToArray()
+        };
 
 
-            SavedTrack[] savedTracks = await musicLibraryClient.FetchFavoriteTracks(AuthenticationResult?.AccessToken!, cancellationToken);
+        SavedAlbums = await musicLibraryClient.FetchFavoriteAlbums(AuthenticationResult?.AccessToken!, cancellationToken);
 
-            Favorites = new Playlist()
-            {
-                Id = "",
-                Owner = user,
-                Name = "Liked Songs",
-                SavedTracks = savedTracks.Where(t => !t.Track.IsLocal).ToArray()
-            };
-
-
-            SavedAlbums = await musicLibraryClient.FetchFavoriteAlbums(AuthenticationResult?.AccessToken!, cancellationToken);
-
-            Message = $"Fetched {Favorites.SavedTracks.Length} tracks and {SavedAlbums.Length} albums.";
-        }
-        catch (OperationCanceledException)
-        {
-            Message = "Fetching of favorites canceled.";
-        }
-        catch (AbstractLibraryException ex)
-        {
-            Message = ex.ToString();
-        }
+        Message = $"Fetched {Favorites.SavedTracks.Length} tracks and {SavedAlbums.Length} albums.";
     }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCatalogCommand))]
+    private partial User? User { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCatalogCommand))]
@@ -61,44 +54,14 @@ public sealed partial class SpotifyViewModel([FromKeyedServices(nameof(Supported
     private partial SavedAlbum[]? SavedAlbums { get; set; }
 
 
-    private protected override bool CanSaveCatalog() => Favorites != null && SavedAlbums != null;
+    private protected override bool CanSaveCatalog() => User!= null && Favorites != null && SavedAlbums != null;
 
-    private protected override async Task SaveCatalog(CancellationToken cancellationToken)
+
+    /// <inheritdoc/>
+    private protected override async Task SaveCatalogImp(CancellationToken cancellationToken)
     {
-        try
-        {
-            if (CooldownEnd > DateTimeOffset.UtcNow)
-            {
-                Message = $"Database authentication cooldown is in effect. Please wait until {CooldownEnd.Value.LocalDateTime:G} (UTC{CooldownEnd.Value.LocalDateTime:%K}) or restart the application.";
-                return;
-            }
-
-            Message = "Catalog update initiated.";
-
-            await coreCatalogRepository.SavePlaylist(Favorites!, cancellationToken);
-            await coreCatalogRepository.SaveFavoriteAlbums(Favorites!.Owner, SavedAlbums!, cancellationToken);
-
-            Message = "Catalog updated.";
-        }
-        catch (OperationCanceledException)
-        {
-            Message = "Catalog update canceled.";
-        }
-        catch (RepositoryException ex)
-        {
-            Message = ex.ToString();
-        }
+        Guid userId = await spotifyCatalogRepository.SaveUser(User!, cancellationToken);
+        await spotifyCatalogRepository.SavePlaylist(userId, Favorites!, cancellationToken);
+        await spotifyCatalogRepository.SaveFavoriteAlbums(userId, SavedAlbums!, cancellationToken);
     }
-
-
-    // Device code flow authentication process cannot be properly canceled at the moment.
-    // This variable holds the earliest time it can be re-attempted.
-    // 
-    // However, if the user completes the authentication despite canceling the save catalog attempt, the actual authentication will go through.
-    // In that case, this flag will wrongfully delay the next attempt. 
-    // The user has the option to restart the application or wait for the cooldown to end.
-    // After that, the next save catalog attempt will go through without prompting authentication.
-    private DateTimeOffset? CooldownEnd;
-
-    public void SetCooldown(DateTimeOffset end) => CooldownEnd = end;
 }

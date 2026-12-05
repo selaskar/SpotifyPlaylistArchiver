@@ -16,22 +16,8 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection ConfigureCoreRepository(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<CoreCatalogOptions>()
-            .Bind(configuration.GetRequiredSection(CoreCatalogOptions.Section), binderOptions => binderOptions.ErrorOnUnknownConfiguration = true)
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-
-        services.AddDbContext<CoreCatalogDbContext>((serviceProvider, builder) =>
-        {
-            var options = serviceProvider.GetRequiredService<IOptions<CoreCatalogOptions>>().Value;
-
-            builder.UseAzureSql(options.ConnectionString);
-        });
-
-
         // Used, if interactive flow is specified in connection string.
         SqlAuthenticationProvider.SetProvider(SqlAuthenticationMethod.ActiveDirectoryInteractive, new CustomAuthenticationProvider());
-
 
         // Used, if device code flow is specified in connection string.
         ActiveDirectoryAuthenticationProvider deviceFlow = new(new ActiveDirectoryAuthenticationProviderOptions());
@@ -39,9 +25,35 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(deviceFlow);
 
 
-        services.AddAutoMapper(cfg => cfg.AddProfile<EntityModelMappings>());
+        services.AddOptions<SpotifyCatalogOptions>()
+            .Bind(configuration.GetRequiredSection(SpotifyCatalogOptions.Section), binderOptions => binderOptions.ErrorOnUnknownConfiguration = true)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
-        services.AddScoped<ICoreCatalogRepository, CoreCatalogRepository>();
+        services.AddOptions<TraktCatalogOptions>()
+            .Bind(configuration.GetRequiredSection(TraktCatalogOptions.Section), binderOptions => binderOptions.ErrorOnUnknownConfiguration = true)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddDbContext<SpotifyCatalogDbContext>((serviceProvider, builder) =>
+        {
+            var options = serviceProvider.GetRequiredService<IOptions<SpotifyCatalogOptions>>().Value;
+
+            builder.UseAzureSql(options.ConnectionString);
+        });
+
+        services.AddDbContext<TraktCatalogDbContext>((serviceProvider, builder) =>
+        {
+            var options = serviceProvider.GetRequiredService<IOptions<TraktCatalogOptions>>().Value;
+
+            builder.UseAzureSql(options.ConnectionString);
+        });
+
+        services.AddAutoMapper(cfg => cfg.AddProfile<SpotifyEntityModelMappings>());
+        services.AddAutoMapper(cfg => cfg.AddProfile<TraktEntityModelMappings>());
+
+        services.AddScoped<ISpotifyCatalogRepository, SpotifyCatalogRepository>();
+        services.AddScoped<ITraktCatalogRepository, TraktCatalogRepository>();
 
         return services;
     }

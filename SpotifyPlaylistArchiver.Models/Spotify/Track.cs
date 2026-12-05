@@ -1,11 +1,7 @@
 ﻿namespace SpotifyPlaylistArchiver.Models.Spotify;
 
-public class Track
+public class Track : NamedSpotifyObject
 {
-    public required string Id { get; set; }
-
-    public required string Name { get; set; }
-
     public required bool IsLocal { get; set; }
 
     public required Album Album { get; set; }

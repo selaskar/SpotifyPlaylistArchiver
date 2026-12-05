@@ -1,9 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using SpotifyPlaylistArchiver.Repository.DbContexts;
-using SpotifyPlaylistArchiver.Repository.Options;
+﻿using Microsoft.Extensions.Hosting;
+using SpotifyPlaylistArchiver.Repository.Extensions;
 
 namespace SpotifyPlaylistArchiver.DbUpdater;
 
@@ -13,14 +9,7 @@ internal class Program
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
-        builder.Services.AddOptions<CoreCatalogOptions>().BindConfiguration(CoreCatalogOptions.Section);
-
-        builder.Services.AddDbContext<CoreCatalogDbContext>((serviceProvider, builder) =>
-        {
-            var options = serviceProvider.GetRequiredService<IOptions<CoreCatalogOptions>>().Value;
-
-            builder.UseSqlServer(options.ConnectionString);
-        });
+        builder.Services.ConfigureCoreRepository(builder.Configuration);
 
         using IHost host = builder.Build();
 

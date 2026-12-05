@@ -1,9 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using SpotifyPlaylistArchiver.Repository.Entities;
+using OnlineProfileArchiver.Common;
+using SpotifyPlaylistArchiver.Repository.Entities.Spotify;
 
 namespace SpotifyPlaylistArchiver.Repository.DbContexts;
 
-public sealed class CoreCatalogDbContext(DbContextOptions<CoreCatalogDbContext> options) : DbContext(options)
+//TODO: ren file
+internal sealed class SpotifyCatalogDbContext(DbContextOptions<SpotifyCatalogDbContext> options) : DbContext(options)
 {
     internal DbSet<Album> Albums { get; set; }
 
@@ -28,8 +30,8 @@ public sealed class CoreCatalogDbContext(DbContextOptions<CoreCatalogDbContext> 
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<AlbumArtist>().ToTable(nameof(AlbumArtist));
+        modelBuilder.HasDefaultSchema(nameof(SupportedPlatforms.Spotify));
 
-        modelBuilder.Entity<TrackArtist>().ToTable(nameof(TrackArtist));
+        // Note that we implicitly use TPC mapping strategy for all entities.
     }
 }

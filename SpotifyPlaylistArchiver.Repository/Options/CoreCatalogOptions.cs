@@ -1,11 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using OnlineProfileArchiver.Common;
 
 namespace SpotifyPlaylistArchiver.Repository.Options;
 
-public class CoreCatalogOptions
+//TODO: ren file name
+public class SpotifyCatalogOptions: PlatformOptions
 {
-    public const string Section = "CoreCatalog";
-
-    [Required]
-    public required string ConnectionString { get; set; }
+    public static readonly string Section = SupportedPlatforms.Spotify + "Catalog";
 }

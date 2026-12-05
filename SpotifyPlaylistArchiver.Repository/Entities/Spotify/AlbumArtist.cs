@@ -1,7 +1,9 @@
 ﻿using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
-namespace SpotifyPlaylistArchiver.Repository.Entities;
+namespace SpotifyPlaylistArchiver.Repository.Entities.Spotify;
 
+[Index(nameof(AlbumId), nameof(ArtistId), IsUnique = true)]
 internal class AlbumArtist : BaseEntity
 {
     public Guid AlbumId { get; set; }

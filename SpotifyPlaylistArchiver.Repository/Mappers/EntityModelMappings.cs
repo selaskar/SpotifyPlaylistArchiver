@@ -1,20 +1,22 @@
 ﻿using AutoMapper;
+using SpotifyPlaylistArchiver.Repository.Entities.Spotify;
 
 namespace SpotifyPlaylistArchiver.Repository.Mappers;
 
-internal class EntityModelMappings : Profile
+//TODO: ren file
+internal sealed class SpotifyEntityModelMappings : Profile
 {
-    public EntityModelMappings()
+    public SpotifyEntityModelMappings()
     {
-        CreateMap<Models.Spotify.User, Entities.User>()
-            .ForMember(x => x.SpotifyId, x => x.MapFrom(y => y.Id))
+        CreateMap<Models.Spotify.User, User>()
+            .ForMember(x => x.ExternalId, x => x.MapFrom(y => y.SpotifyId))
             .ForMember(x => x.Username, x => x.MapFrom(y => y.Username))
             .ForMember(x => x.Id, x => x.MapFrom(y => Guid.NewGuid()))
             .ForMember(x => x.AddedAt, x => x.Ignore())
             .ForMember(x => x.RemovedAt, x => x.Ignore());
 
-        CreateMap<Models.Spotify.Playlist, Entities.Playlist>()
-            .ForMember(x => x.SpotifyId, x => x.MapFrom(y => y.Id))
+        CreateMap<Models.Spotify.Playlist, Playlist>()
+            .ForMember(x => x.ExternalId, x => x.MapFrom(y => y.SpotifyId))
             .ForMember(x => x.Name, x => x.MapFrom(y => y.Name))
             .ForMember(x => x.Id, x => x.MapFrom(y => Guid.NewGuid()))
             .ForMember(x => x.Owner, x => x.Ignore())
@@ -23,9 +25,9 @@ internal class EntityModelMappings : Profile
             .ForMember(x => x.AddedAt, x => x.Ignore())
             .ForMember(x => x.RemovedAt, x => x.Ignore());
 
-        CreateMap<Models.Spotify.Track, Entities.Track>()
+        CreateMap<Models.Spotify.Track, Track>()
             .ForMember(x => x.Name, x => x.MapFrom(y => y.Name))
-            .ForMember(x => x.SpotifyId, x => x.MapFrom(y => y.Id))
+            .ForMember(x => x.ExternalId, x => x.MapFrom(y => y.SpotifyId))
             .ForMember(x => x.Id, x => x.MapFrom(y => Guid.NewGuid()))
             .ForMember(x => x.Album, x => x.Ignore())
             .ForMember(x => x.AlbumId, x => x.Ignore())
@@ -33,16 +35,16 @@ internal class EntityModelMappings : Profile
             .ForMember(x => x.AddedAt, x => x.Ignore())
             .ForMember(x => x.RemovedAt, x => x.Ignore());
 
-        CreateMap<Models.Spotify.Album, Entities.Album>()
-            .ForMember(x => x.SpotifyId, x => x.MapFrom(y => y.Id))
+        CreateMap<Models.Spotify.Album, Album>()
+            .ForMember(x => x.ExternalId, x => x.MapFrom(y => y.SpotifyId))
             .ForMember(x => x.Name, x => x.MapFrom(y => y.Name))
             .ForMember(x => x.Id, x => x.MapFrom(y => Guid.NewGuid()))
             .ForMember(x => x.Artists, x => x.Ignore())
             .ForMember(x => x.AddedAt, x => x.Ignore())
             .ForMember(x => x.RemovedAt, x => x.Ignore());
 
-        CreateMap<Models.Spotify.Artist, Entities.Artist>()
-            .ForMember(x => x.SpotifyId, x => x.MapFrom(y => y.Id))
+        CreateMap<Models.Spotify.Artist, Artist>()
+            .ForMember(x => x.ExternalId, x => x.MapFrom(y => y.SpotifyId))
             .ForMember(x => x.Name, x => x.MapFrom(y => y.Name))
             .ForMember(x => x.Id, x => x.MapFrom(y => Guid.NewGuid()))
             .ForMember(x => x.AddedAt, x => x.Ignore())

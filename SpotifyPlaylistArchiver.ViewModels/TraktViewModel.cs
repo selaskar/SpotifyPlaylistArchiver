@@ -1,51 +1,62 @@
-﻿using Duende.IdentityModel.OidcClient;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using Duende.IdentityModel.OidcClient;
 using Microsoft.Extensions.DependencyInjection;
 using OnlineProfileArchiver.Common;
 using SpotifyPlaylistArchiver.Models.Trakt;
+using SpotifyPlaylistArchiver.Repository.Abstract;
 using SpotifyPlaylistArchiver.ViewModels.Abstract;
 using SpotifyPlaylistArchiver.ViewModels.Exceptions;
 
 namespace SpotifyPlaylistArchiver.ViewModels;
 
 public partial class TraktViewModel([FromKeyedServices(nameof(SupportedPlatforms.Trakt))] OidcClient client,
-    IMediaLibraryClient libraryClient)
+    IMediaLibraryClient libraryClient,
+    ITraktCatalogRepository repository)
     : ArchiverViewModelBase(client)
 {
     private protected override SupportedPlatforms Platform => SupportedPlatforms.Trakt;
 
-    private protected override async Task FetchProfile(CancellationToken cancellationToken)
+
+    /// <inheritdoc/>
+    private protected override async Task FetchCatalogImp(CancellationToken cancellationToken)
     {
-        Message = "Fetching of media catalog initiated.";
+        string? userId = AuthenticationResult?.Subject;
 
-        try
+        if (userId == null)
         {
-            string? userId = AuthenticationResult?.Subject;
-
-            if (userId == null)
-            {
-                Message = "User's Trakt Id was expected to be determined during login.";
-                return;
-            }
-
-            TraktUser user = await libraryClient.GetProfile(userId, AuthenticationResult?.AccessToken!, cancellationToken);
-
-            await libraryClient.GetWatchedMedia(AuthenticationResult?.AccessToken!, cancellationToken);
-
-            Message = $"Successfully fetched the media catalog.";
+            Message = "User's Trakt Id was expected to be determined during login.";
+            return;
         }
-        catch (OperationCanceledException)
-        {
-            Message = "Fetching of media catalog canceled.";
-        }
-        catch (AbstractLibraryException ex)
-        {
-            Message = ex.ToString();
-        }
+
+        User user = await libraryClient.GetProfile(userId, AuthenticationResult?.AccessToken!, cancellationToken);
+
+        Metadata = await libraryClient.GetMetadata(AuthenticationResult?.AccessToken!, cancellationToken);
+
+        Catalog = await libraryClient.GetCatalog(user, AuthenticationResult?.AccessToken!, cancellationToken);
+
+        //TODO: get seasons of WATCHED shows only, because seasons or episodes cannot be wishlisted ATM. (but our db schema allows)
+
+        //TODO: print media count
+        Message = $"Successfully fetched the media catalog.";
     }
 
-    private protected override bool CanSaveCatalog() => false;
 
-    private protected override async Task SaveCatalog(CancellationToken cancellationToken)
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCatalogCommand))]
+    private partial Metadata? Metadata { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCatalogCommand))]
+    private partial MediaCatalog? Catalog { get; set; }
+
+
+    private protected override bool CanSaveCatalog() => Metadata != null && Catalog != null;
+
+    /// <inheritdoc/>
+    private protected override async Task SaveCatalogImp(CancellationToken cancellationToken)
     {
+        await repository.SaveUser(Catalog!.Owner, cancellationToken);
+        await repository.SaveMetadata(Metadata!, cancellationToken);
+        await repository.SaveCatalog(Catalog!, cancellationToken);
     }
 }

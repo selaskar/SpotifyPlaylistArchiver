@@ -25,7 +25,7 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : Abst
 
             return new User
             {
-                Id = profile.AccountId,
+                SpotifyId = profile.AccountId,
                 Username = profile.Id
             };
         }
