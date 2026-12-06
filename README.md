@@ -69,6 +69,7 @@ adb reverse tcp:1433 tcp:1433
 - [ ] Date/time provider
 - [ ] Add Azure Monitor
 - [ ] Contacts archiver
+- [ ] Cascade options overhaul
 
 ## Roadmap
 

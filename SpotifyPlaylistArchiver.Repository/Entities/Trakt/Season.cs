@@ -9,4 +9,6 @@ internal class Season : MediaItem
 
     [ForeignKey(nameof(TvShowId))]
     public TvShow? TvShow { get; set; }
+
+    //TODO: season number, non-negative
 }

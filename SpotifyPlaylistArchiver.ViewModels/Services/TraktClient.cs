@@ -43,16 +43,47 @@ internal sealed class TraktClient(IHttpClientFactory httpClientFactory) : Abstra
 
         try
         {
-            MovieMetadataResponse[] movies = await Request<MovieMetadataResponse[]>(accessToken, requestMessageMoviesMetadata, cancellationToken);
-            TvShowMetadataResponse[] tvShows = await Request<TvShowMetadataResponse[]>(accessToken, requestMessageShowsMetadata, cancellationToken);
+            var movies = await Request<MovieMetadataResponse[]>(accessToken, requestMessageMoviesMetadata, cancellationToken);
+            var tvShows = await Request<TvShowMetadataResponse[]>(accessToken, requestMessageShowsMetadata, cancellationToken);
 
-            //TODO: get these two for wish too. sort columns are not mandatory on those endpoints either.
+            foreach (TvShowMetadataResponse tvShowMetadata in tvShows)
+            {
+                HttpRequestMessage requestMessageSeasonsMetadata = new(HttpMethod.Get, $"{ApiBaseUrl}/shows/{tvShowMetadata.Show.Ids.Trakt}/seasons?extended=episodes,full");
+
+                tvShowMetadata.Show.Seasons = await Request<SeasonMetadata[]>(accessToken, requestMessageSeasonsMetadata, cancellationToken);
+            }
+
+            //TODO: get seasons of WATCHED shows only, because seasons or episodes cannot be wishlisted ATM. (but our db schema allows it.)
+
+            //TODO: get these two for wish too.
+            //sort columns are not mandatory on those endpoints either.
             //They can most probably can be extracted from catalog wish lists too.
+            // Since this movie list doesn't include duplicate metadata, we can directly use them instead of combining with metadata lists.
 
+            //TODO: auto-map
             return new Metadata()
             {
                 Movies = movies.Select(m => m.Movie).ToArray(),
-                TvShows = tvShows.Select(ts => ts.Show).ToArray()
+                TvShows = tvShows.Select(ts => new TvShow()
+                {
+                    Ids = ts.Show.Ids,
+                    Title = ts.Show.Title,
+                    Year = ts.Show.Year,
+                    Seasons = ts.Show.Seasons!.Select(s => new Season()
+                    {
+                        Ids = s.Ids,
+                        Title = s.Title,
+                        Year = s.FirstAired?.Year ?? default,
+                        Number = s.Number,
+                        Episodes = s.Episodes.Select(e => new Episode()
+                        {
+                            Ids = s.Ids,
+                            Title = e.Title,
+                            Year = e.Released?.Year ?? e.FirstReleased?.Year ?? default,
+                            Number = e.Number,
+                        }).ToArray(),
+                    }).ToArray()
+                }).ToArray()
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not AbstractLibraryException)
@@ -72,19 +103,18 @@ internal sealed class TraktClient(IHttpClientFactory httpClientFactory) : Abstra
 
         try
         {
-            WatchedMovie[] watchedMovies = await Request<WatchedMovie[]>(accessToken, requestMessageWatchedMovies, cancellationToken);
-            WatchedEpisode[] watchedEpisodes = await Request<WatchedEpisode[]>(accessToken, requestMessageWatchedEpisodes, cancellationToken);
+            var watchedMovies = await Request<WatchedMovie[]>(accessToken, requestMessageWatchedMovies, cancellationToken);
+            var watchedEpisodes = await Request<WatchedEpisode[]>(accessToken, requestMessageWatchedEpisodes, cancellationToken);
 
-            // Since these don't include duplicate metadata, we can directly use them instead of combining with metadata lists.
-            WatchlistMovie[] watchlistMovies = await Request<WatchlistMovie[]>(accessToken, requestMessageWatchlistMovies, cancellationToken);
-            WatchlistTvShow[] watchlistTvShows = await Request<WatchlistTvShow[]>(accessToken, requestMessageWatchlistShows, cancellationToken);
+            var watchlistMovies = await Request<WatchlistMovie[]>(accessToken, requestMessageWatchlistMovies, cancellationToken);
+            var watchlistTvShows = await Request<WatchlistTvShow[]>(accessToken, requestMessageWatchlistShows, cancellationToken);
 
             const string watchedMoviesId = "watched-movies";
             const string watchedTvShowsId = "watched-shows";
             const string wishedMoviesId = "wished-movies";
             const string wishedTvShowsId = "wished-tv-shows";
 
-            // These copyings are not good candidates for mapping, since we need to inject some required id values
+            // These copy operations are not good candidates for mapping, since we need to inject some required id values.
             return new MediaCatalog()
             {
                 Owner = owner,
@@ -168,9 +198,43 @@ file class MovieMetadataResponse
 
 file class TvShowMetadataResponse
 {
-    public required TvShow Show { get; init; }
+    public required TvShowMetadata Show { get; init; }
 }
 
+file class MediaMetadata
+{
+    public required MediaId Ids { get; init; }
+
+    // For episodes, there is also an 'original title' field in response data.
+    public required string Title { get; init; }
+}
+
+file class TvShowMetadata : MediaMetadata
+{
+    public int Year { get; init; }
+
+    public SeasonMetadata[]? Seasons { get; set; }
+}
+
+file class SeasonMetadata : MediaMetadata
+{
+    public int Number { get; init; }
+
+    public DateTimeOffset? FirstAired { get; init; }
+
+    public required EpisodeMetadata[] Episodes { get; init; }
+}
+
+file class EpisodeMetadata : MediaMetadata
+{
+    public int Number { get; init; }
+
+    public int Season { get; init; }
+
+    public DateTimeOffset? Released { get; init; }
+
+    public DateTimeOffset? FirstReleased { get; init; }
+}
 
 file abstract class WatchedItem
 {
@@ -186,12 +250,13 @@ file class WatchedMovie : WatchedItem
 
 file class WatchedEpisode : WatchedItem
 {
-    public required TvShow Show { get; init; }
+    public required TvShowMetadata Show { get; init; }
 
-    public required Episode Episode { get; init; }
+    public required EpisodeMetadata Episode { get; init; }
 }
 
 
+//TODO: ren to ListItem
 file abstract class WatchlistItem
 {
     public long Id { get; init; }
@@ -208,5 +273,5 @@ file class WatchlistMovie : WatchlistItem
 
 file class WatchlistTvShow : WatchlistItem
 {
-    public required TvShow Show { get; init; }
+    public required TvShowMetadata Show { get; init; }
 }

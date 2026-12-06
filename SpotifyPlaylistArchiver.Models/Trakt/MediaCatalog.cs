@@ -32,11 +32,20 @@ public class MediaId
 
 public abstract class MediaItem
 {
+    public required MediaId Ids { get; init; }
+
     public required string Title { get; init; }
 
     public int Year { get; init; }
 
-    public required MediaId Ids { get; init; }
+    /// <summary>
+    /// Trakt allows notes only on items in lists. Watched items don't have that field.
+    /// </summary>
+    public string? Notes { get; init; }
+}
+
+public class Movie : MediaItem
+{
 }
 
 public class TvShow : MediaItem
@@ -46,19 +55,13 @@ public class TvShow : MediaItem
 
 public class Season : MediaItem
 {
-    //public required string TvShowId { get; init; }
-
-    //TODO: non-negative
     public int Number { get; init; }
 
-    //TODO: first_aired
-    public required Season[] Episodes { get; init; }
+    public required Episode[] Episodes { get; init; }
 }
 
 public class Episode : MediaItem
 {
-    public int Season { get; init; }
-
     public int Number { get; init; }
 }
 
@@ -87,7 +90,4 @@ public class ListItem
     public required MediaId MediaItemId { get; init; }
 
     public DateTimeOffset AddedAt { get; init; }
-
-    //TODO: make sure to map from API
-    public string? Notes { get; init; }
 }

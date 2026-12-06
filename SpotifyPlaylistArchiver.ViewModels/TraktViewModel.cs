@@ -34,7 +34,6 @@ public partial class TraktViewModel([FromKeyedServices(nameof(SupportedPlatforms
 
         Catalog = await libraryClient.GetCatalog(user, AuthenticationResult?.AccessToken!, cancellationToken);
 
-        //TODO: get seasons of WATCHED shows only, because seasons or episodes cannot be wishlisted ATM. (but our db schema allows)
 
         //TODO: print media count
         Message = $"Successfully fetched the media catalog.";
