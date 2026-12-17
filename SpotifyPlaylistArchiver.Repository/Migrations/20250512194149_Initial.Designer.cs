@@ -11,7 +11,7 @@ using SpotifyPlaylistArchiver.Repository.DbContexts;
 
 namespace SpotifyPlaylistArchiver.Repository.Migrations
 {
-    [DbContext(typeof(CoreCatalogDbContext))]
+    [DbContext(typeof(SpotifyCatalogDbContext))]
     [Migration("20250512194149_Initial")]
     partial class Initial
     {

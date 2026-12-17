@@ -1,8 +1,5 @@
 ﻿namespace SpotifyPlaylistArchiver.Models.Spotify;
 
-public class Artist
+public class Artist : NamedSpotifyObject
 {
-    public required string Id { get; set; }
-
-    public required string Name { get; set; }
 }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http.Extensions;
-using OnlineProfileArchiver.Common;
+using OnlineProfileArchiver.Common.Enums;
+using selaskar.Abstractions.Core.Exceptions;
 using SpotifyPlaylistArchiver.Models.Spotify;
 using SpotifyPlaylistArchiver.ViewModels.Abstract;
 using SpotifyPlaylistArchiver.ViewModels.Exceptions;
@@ -25,13 +26,13 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : Abst
 
             return new User
             {
-                Id = profile.AccountId,
+                SpotifyId = profile.AccountId,
                 Username = profile.Id
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not AbstractLibraryException)
         {
-            throw new MusicLibraryException("An error occurred while fetching the basic using info.", ex);
+            throw new BoundedException("An error occurred while fetching the basic using info.", ex);
         }
     }
 
@@ -44,8 +45,8 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : Abst
         => await FetchInLoop<SavedAlbum, AlbumsResponse>(accessToken, "albums", cancellationToken);
 
 
-    /// <exception cref="MusicLibraryException" />
     /// <exception cref="AbstractLibraryException" />
+    /// <exception cref="BoundedException" />
     /// <exception cref="OperationCanceledException" />
     private async Task<TResult[]> FetchInLoop<TResult, TResponse>(string accessToken, string path, CancellationToken cancellationToken)
         where TResponse : ResponseBase<TResult>
@@ -82,7 +83,7 @@ internal sealed class SpotifyClient(IHttpClientFactory httpClientFactory) : Abst
             }
             catch (Exception ex) when (ex is not OperationCanceledException and not AbstractLibraryException)
             {
-                throw new MusicLibraryException($"An error occurred while fetching from {path}.", ex);
+                throw new BoundedException($"An error occurred while fetching from {path}.", ex);
             }
 
             offset += limit;

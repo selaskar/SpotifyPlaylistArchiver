@@ -1,6 +1,6 @@
 ﻿using System.Text.Json;
 using Duende.IdentityModel.Client;
-using OnlineProfileArchiver.Common;
+using OnlineProfileArchiver.Common.Enums;
 using SpotifyPlaylistArchiver.ViewModels.Exceptions;
 
 namespace SpotifyPlaylistArchiver.ViewModels.Services;
@@ -13,8 +13,14 @@ internal abstract class AbstractLibraryClient(IHttpClientFactory httpClientFacto
 
     private protected abstract string MePath { get; }
 
+    //TODO: handle some of these exceptions
     /// <exception cref="AbstractLibraryException" />
     /// <exception cref="OperationCanceledException" />
+    /// <exception cref="ArgumentNullException" />
+    /// <exception cref="InvalidOperationException" />
+    /// <exception cref="HttpRequestException" />
+    /// <exception cref="JsonException" />
+    /// <exception cref="NotSupportedException" />
     private protected async Task<T> Request<T>(string accessToken, HttpRequestMessage requestMessage, CancellationToken cancellationToken)
     {
         HttpClient client = GetHttpClient(accessToken);
@@ -42,6 +48,9 @@ internal abstract class AbstractLibraryClient(IHttpClientFactory httpClientFacto
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
 
+    /// <exception cref="ArgumentNullException" />
+    /// <exception cref="JsonException" />
+    /// <exception cref="NotSupportedException" />
     private protected static T Deserialize<T>(string content)
     {
         return JsonSerializer.Deserialize<T>(content, serializerOptions)!;

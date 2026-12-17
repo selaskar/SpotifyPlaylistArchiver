@@ -3,6 +3,7 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SpotifyPlaylistArchiver.Repository.DbContexts;
 
@@ -10,24 +11,22 @@ using SpotifyPlaylistArchiver.Repository.DbContexts;
 
 namespace SpotifyPlaylistArchiver.Repository.Migrations;
 
-[DbContext(typeof(CoreCatalogDbContext))]
-partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
+[DbContext(typeof(SpotifyCatalogDbContext))]
+[Migration("20261205020136_AddUniqueIndices")]
+partial class _20261205020136_AddUniqueIndices
 {
-    // If you encounter a merge conflict in the line below, it means you need to
-    // discard one of the migration branches and recreate its migrations on top of
-    // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201202439_AddSavedAlbum";
-
-    protected override void BuildModel(ModelBuilder modelBuilder)
+    /// <inheritdoc />
+    protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
+            .HasDefaultSchema("Spotify")
             .HasAnnotation("ProductVersion", "11.0.0")
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Album", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Album", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -35,6 +34,11 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset>("AddedAt")
                     .HasColumnType("datetimeoffset");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasMaxLength(25)
+                    .HasColumnType("nvarchar(25)");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -44,17 +48,15 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("RemovedAt")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("SpotifyId")
-                    .IsRequired()
-                    .HasMaxLength(25)
-                    .HasColumnType("nvarchar(25)");
-
                 b.HasKey("Id");
 
-                b.ToTable("Albums");
+                b.HasIndex("ExternalId")
+                    .IsUnique();
+
+                b.ToTable("Albums", "Spotify");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.AlbumArtist", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.AlbumArtist", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -68,14 +70,15 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("AlbumId");
-
                 b.HasIndex("ArtistId");
 
-                b.ToTable("AlbumArtist");
+                b.HasIndex("AlbumId", "ArtistId")
+                    .IsUnique();
+
+                b.ToTable("AlbumArtists", "Spotify");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Artist", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Artist", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -83,6 +86,11 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset>("AddedAt")
                     .HasColumnType("datetimeoffset");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasMaxLength(25)
+                    .HasColumnType("nvarchar(25)");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -92,17 +100,15 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("RemovedAt")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("SpotifyId")
-                    .IsRequired()
-                    .HasMaxLength(25)
-                    .HasColumnType("nvarchar(25)");
-
                 b.HasKey("Id");
 
-                b.ToTable("Artists");
+                b.HasIndex("ExternalId")
+                    .IsUnique();
+
+                b.ToTable("Artists", "Spotify");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Playlist", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Playlist", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -110,6 +116,11 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset>("AddedAt")
                     .HasColumnType("datetimeoffset");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasMaxLength(25)
+                    .HasColumnType("nvarchar(25)");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -122,19 +133,17 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("RemovedAt")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("SpotifyId")
-                    .IsRequired()
-                    .HasMaxLength(25)
-                    .HasColumnType("nvarchar(25)");
-
                 b.HasKey("Id");
+
+                b.HasIndex("ExternalId")
+                    .IsUnique();
 
                 b.HasIndex("OwnerId");
 
-                b.ToTable("Playlists");
+                b.ToTable("Playlists", "Spotify");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.SavedAlbum", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.SavedAlbum", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -154,14 +163,16 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("AlbumId");
-
                 b.HasIndex("UserId");
 
-                b.ToTable("SavedAlbums");
+                b.HasIndex("AlbumId", "UserId", "RemovedAt")
+                    .IsUnique()
+                    .HasFilter("[RemovedAt] IS NULL");
+
+                b.ToTable("SavedAlbums", "Spotify");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.SavedTrack", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.SavedTrack", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -185,10 +196,10 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("TrackId");
 
-                b.ToTable("SavedTracks");
+                b.ToTable("SavedTracks", "Spotify");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Track", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Track", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -200,6 +211,11 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("AlbumId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasMaxLength(25)
+                    .HasColumnType("nvarchar(25)");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(250)
@@ -208,19 +224,17 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("RemovedAt")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<string>("SpotifyId")
-                    .IsRequired()
-                    .HasMaxLength(25)
-                    .HasColumnType("nvarchar(25)");
-
                 b.HasKey("Id");
 
                 b.HasIndex("AlbumId");
 
-                b.ToTable("Tracks");
+                b.HasIndex("ExternalId")
+                    .IsUnique();
+
+                b.ToTable("Tracks", "Spotify");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.TrackArtist", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.TrackArtist", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -236,12 +250,13 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ArtistId");
 
-                b.HasIndex("TrackId");
+                b.HasIndex("TrackId", "ArtistId")
+                    .IsUnique();
 
-                b.ToTable("TrackArtist");
+                b.ToTable("TrackArtists", "Spotify");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.User", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.User", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -250,13 +265,13 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("AddedAt")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<DateTimeOffset?>("RemovedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<string>("SpotifyId")
+                b.Property<string>("ExternalId")
                     .IsRequired()
                     .HasMaxLength(25)
                     .HasColumnType("nvarchar(25)");
+
+                b.Property<DateTimeOffset?>("RemovedAt")
+                    .HasColumnType("datetimeoffset");
 
                 b.Property<string>("Username")
                     .IsRequired()
@@ -265,18 +280,21 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.ToTable("Users");
+                b.HasIndex("ExternalId")
+                    .IsUnique();
+
+                b.ToTable("Users", "Spotify");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.AlbumArtist", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.AlbumArtist", b =>
             {
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Album", "Album")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Album", "Album")
                     .WithMany("Artists")
                     .HasForeignKey("AlbumId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Artist", "Artist")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Artist", "Artist")
                     .WithMany("Albums")
                     .HasForeignKey("ArtistId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -287,9 +305,9 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Artist");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Playlist", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Playlist", b =>
             {
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.User", "Owner")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.User", "Owner")
                     .WithMany()
                     .HasForeignKey("OwnerId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -298,15 +316,15 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Owner");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.SavedAlbum", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.SavedAlbum", b =>
             {
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Album", "Album")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Album", "Album")
                     .WithMany()
                     .HasForeignKey("AlbumId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.User", "User")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.User", "User")
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -317,15 +335,15 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.SavedTrack", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.SavedTrack", b =>
             {
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Playlist", "Playlist")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Playlist", "Playlist")
                     .WithMany("Tracks")
                     .HasForeignKey("PlaylistId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Track", "Track")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Track", "Track")
                     .WithMany()
                     .HasForeignKey("TrackId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -336,9 +354,9 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Track");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Track", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Track", b =>
             {
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Album", "Album")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Album", "Album")
                     .WithMany("Tracks")
                     .HasForeignKey("AlbumId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -347,15 +365,15 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Album");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.TrackArtist", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.TrackArtist", b =>
             {
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Artist", "Artist")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Artist", "Artist")
                     .WithMany()
                     .HasForeignKey("ArtistId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Track", "Track")
+                b.HasOne("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Track", "Track")
                     .WithMany("Artists")
                     .HasForeignKey("TrackId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -366,24 +384,24 @@ partial class CoreCatalogDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Track");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Album", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Album", b =>
             {
                 b.Navigation("Artists");
 
                 b.Navigation("Tracks");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Artist", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Artist", b =>
             {
                 b.Navigation("Albums");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Playlist", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Playlist", b =>
             {
                 b.Navigation("Tracks");
             });
 
-        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Track", b =>
+        modelBuilder.Entity("SpotifyPlaylistArchiver.Repository.Entities.Spotify.Track", b =>
             {
                 b.Navigation("Artists");
             });
