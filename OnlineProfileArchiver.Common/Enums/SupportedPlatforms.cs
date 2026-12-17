@@ -1,4 +1,4 @@
-﻿namespace OnlineProfileArchiver.Common;
+﻿namespace OnlineProfileArchiver.Common.Enums;
 
 public enum SupportedPlatforms
 {

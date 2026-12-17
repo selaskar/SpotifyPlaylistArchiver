@@ -9,15 +9,29 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Duende.IdentityModel.OidcClient" Version="7.1.1" />
-    <PackageReference Include="Microsoft.AspNetCore.Http.Extensions" Version="2.3.14" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Http.Diagnostics" Version="11.0.1" />
-    <PackageReference Include="Microsoft.Maui.Essentials" Version="11.0.10" />
+    <PackageReference Include="Microsoft.AspNetCore.Http.Extensions" Version="2.3.15" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http.Diagnostics" Version="11.1.0" />
+    <PackageReference Include="Microsoft.Maui.Essentials" Version="11.0.20" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\OnlineProfileArchiver.Common\OnlineProfileArchiver.Common.csproj" />
     <ProjectReference Include="..\SpotifyPlaylistArchiver.Repository\SpotifyPlaylistArchiver.Repository.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Resources\MessageStrings.Designer.cs">
+      <DependentUpon>MessageStrings.resx</DependentUpon>
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\MessageStrings.resx">
+      <LastGenOutput>MessageStrings.Designer.cs</LastGenOutput>
+      <Generator>PublicResXFileCodeGenerator</Generator>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

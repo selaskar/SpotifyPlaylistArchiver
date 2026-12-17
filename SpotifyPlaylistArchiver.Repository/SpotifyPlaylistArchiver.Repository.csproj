@@ -13,9 +13,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.0" />
+    <PackageReference Include="selaskar.Abstractions.Core" Version="1.0.5-alpha" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OnlineProfileArchiver.Common\OnlineProfileArchiver.Common.csproj" />
     <ProjectReference Include="..\SpotifyPlaylistArchiver.Models\SpotifyPlaylistArchiver.Models.csproj" />
   </ItemGroup>
 

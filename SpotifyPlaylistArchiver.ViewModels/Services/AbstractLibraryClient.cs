@@ -1,6 +1,6 @@
 ﻿using System.Text.Json;
 using Duende.IdentityModel.Client;
-using OnlineProfileArchiver.Common;
+using OnlineProfileArchiver.Common.Enums;
 using SpotifyPlaylistArchiver.ViewModels.Exceptions;
 
 namespace SpotifyPlaylistArchiver.ViewModels.Services;
@@ -15,6 +15,9 @@ internal abstract class AbstractLibraryClient(IHttpClientFactory httpClientFacto
 
     /// <exception cref="AbstractLibraryException" />
     /// <exception cref="OperationCanceledException" />
+    /// <exception cref="ArgumentNullException" />
+    /// <exception cref="InvalidOperationException" />
+    /// <exception cref="HttpRequestException" />
     private protected async Task<T> Request<T>(string accessToken, HttpRequestMessage requestMessage, CancellationToken cancellationToken)
     {
         HttpClient client = GetHttpClient(accessToken);

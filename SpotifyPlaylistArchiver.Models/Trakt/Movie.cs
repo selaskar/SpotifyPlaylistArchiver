@@ -1,0 +1,1 @@
+﻿namespace SpotifyPlaylistArchiver.Models.Trakt;

@@ -25,7 +25,7 @@
 
 		<Button Text="Fetch archive"
 				HorizontalOptions="Fill"
-				Command="{Binding FetchProfileCommand}" />
+				Command="{Binding FetchCatalogCommand}" />
 
 		<Button Text="Save catalog"
 				HorizontalOptions="Fill"
